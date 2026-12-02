@@ -20,6 +20,8 @@ import { registerMyEventScreens } from './screens/myEvents.js';
 import { registerWatchScreens } from './screens/watches.js';
 import { registerSettingsScreens } from './screens/settings.js';
 import { registerAlertScreens } from './screens/alerts.js';
+import { registerAssistant } from './screens/ai.js';
+import type { AssistantDeps } from '../ai/assistant.js';
 import { renderHome, renderHelp } from './screens/home.js';
 import {
   renderAdmin, renderAdminInvite, renderAdminUsers, renderAdminConfirmDelete, renderAdminStatus, type AdminStatus,
@@ -28,8 +30,8 @@ import {
 export const INVITE_ONLY = 'This bot is invite-only.';
 
 export interface BotDeps {
-  /** Reserved for later tasks (assistant, notifier wiring). */
-  [key: string]: unknown;
+  /** Assistant wiring: the notifier as `sink` (admin alerts), or a fake runner in tests. */
+  assistant?: AssistantDeps;
 }
 
 const SHORTCUTS: Record<string, string> = {
@@ -56,7 +58,7 @@ export function adminStatus(ctx: Ctx): AdminStatus {
   };
 }
 
-export function createBot(ctx: Ctx, _deps: BotDeps = {}): { bot: Bot; router: Router } {
+export function createBot(ctx: Ctx, deps: BotDeps = {}): { bot: Bot; router: Router } {
   const bot = new Bot(ctx.config.telegramToken);
   const router = createRouter(ctx.db);
   const isAdmin = (c: BotContext) => c.from?.id === ctx.config.adminTelegramId;
@@ -110,6 +112,7 @@ export function createBot(ctx: Ctx, _deps: BotDeps = {}): { bot: Bot; router: Ro
   registerWatchScreens(router, ctx);
   registerSettingsScreens(router, ctx);
   registerAlertScreens(router, ctx);
+  registerAssistant(router, ctx, deps.assistant);
 
   const adminGuard = (h: (c: BotContext, args: string[]) => Promise<void>) => async (c: BotContext, args: string[]) => {
     if (!isAdmin(c)) return router.stale(c);

@@ -1,11 +1,11 @@
 import { makeCtx } from '../jobs/helpers.js';
-import { createBot } from '../../src/bot/bot.js';
+import { createBot, type BotDeps } from '../../src/bot/bot.js';
 
 export interface Call { method: string; payload: any }
 
-export function makeBot() {
-  const { ctx } = makeCtx();
-  const { bot, router } = createBot(ctx);
+export function makeBot(deps: BotDeps = {}) {
+  const { ctx, setNow } = makeCtx();
+  const { bot, router } = createBot(ctx, deps);
   bot.botInfo = {
     id: 99, is_bot: true, first_name: 'Rift', username: 'riftbot', can_join_groups: true,
     can_read_all_group_messages: false, supports_inline_queries: false,
@@ -33,5 +33,5 @@ export function makeBot() {
     },
   });
   const send = (u: any) => bot.handleUpdate(u);
-  return { ctx, bot, router, calls, msg, cb, send };
+  return { ctx, bot, router, calls, msg, cb, send, setNow };
 }
