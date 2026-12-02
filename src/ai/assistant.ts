@@ -73,6 +73,7 @@ function systemPrompt(ctx: Ctx, userId: number): string {
     '- spots: has | full | any. Based on counts only. reg and spots are independent: closed + has spots means contact the organiser; full with any policy is a candidate for a spot watch.',
     '- maxRegistered is inclusive ("fewer than 8 players" → 7); minSpotsLeft; maxFee in currency units; freeOnly; waitlistOnly.',
     '- when: today | weekend | 7d | 14d (default) | all, or a from/to date range. types, formats, playerFormats, storeIds, area (SG or SG_MY = + Johor), text, player.',
+    '- Watches (create_watch new_events) cover every upcoming date, whatever the when filter, and cannot filter by player.',
     '',
     'Rules:',
     '- Use the tools for facts; never invent events, players or stores.',

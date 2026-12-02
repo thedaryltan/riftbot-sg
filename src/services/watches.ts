@@ -12,7 +12,11 @@ export function createWatch(ctx: Ctx, userId: number, spec: WatchSpec): CreateWa
   let filters: Filters | null = null;
   let eventId: string | null = null;
   if (spec.kind === 'new_events') {
-    filters = spec.filters ?? DEFAULT_FILTERS;
+    // Player watches are out of scope (spec §2): the sweep has no registrant data for new events.
+    if (spec.filters?.playerId) return { ok: false, reason: 'invalid' };
+    // A watch checks each new event once, when it first appears, so a search window would hide
+    // events that are announced early. Watches always cover every upcoming date.
+    filters = { ...(spec.filters ?? DEFAULT_FILTERS), when: { preset: 'all' } };
   } else {
     const event = spec.eventId ? eventsRepo.getEvent(ctx.db, spec.eventId) : null;
     if (!event) return { ok: false, reason: 'invalid' };

@@ -249,6 +249,8 @@ export function registerFindScreens(router: Router, ctx: Ctx): void {
         return showScreen(c, renderPlayerPrompt(p ? playerName(p) : null));
       }
       case 'save': {
+        // Refuse rather than silently dropping the player: the user sees exactly what gets saved.
+        if (draft.playerId) return answerCb(c, "Watches can't filter by player — clear the player filter, then save");
         const r = createWatch(ctx, uid, { kind: 'new_events', filters: draft });
         if (r.ok) return answerCb(c, '💾 Watch saved — I’ll alert you about new matching events');
         return answerCb(c, r.reason === 'limit'

@@ -236,7 +236,7 @@ export function buildTools(ctx: Ctx, userId: number, out: ToolOut) {
     }),
     betaZodTool({
       name: 'create_watch',
-      description: 'Propose a watch (needs user confirmation). kind new_events: alert on new events matching filters. kind spot: alert when a spot opens in a full event (eventId). kind reg_open: alert when a closed event opens registration (eventId).',
+      description: 'Propose a watch (needs user confirmation). kind new_events: alert on new events matching filters, on any upcoming date (when is ignored; player is not allowed). kind spot: alert when a spot opens in a full event (eventId). kind reg_open: alert when a closed event opens registration (eventId).',
       inputSchema: z.object({
         kind: z.enum(['new_events', 'spot', 'reg_open']),
         filters: filterSchema.optional().describe('For new_events'),
@@ -245,6 +245,7 @@ export function buildTools(ctx: Ctx, userId: number, out: ToolOut) {
       }),
       run: ({ kind, filters, eventId, name }) => {
         if (kind === 'new_events') {
+          if (filters?.player) return "Watches can't filter by player. Offer a watch without the player filter instead.";
           const f = toFilters(ctx, userId, filters ?? {});
           if (typeof f === 'string') return f;
           const spec: WatchSpec = { kind, filters: f, ...(name ? { name } : {}) };

@@ -137,6 +137,10 @@ describe('summarizeFilters', () => {
     expect(summarizeFilters(f(), new Map())).toBe('Any event');
     expect(summarizeFilters(f({ freeOnly: true, text: 'abyss', area: 'SG_MY' }), new Map())).toBe('free · "abyss" · + Johor');
   });
+  test('never shows a date window (watch summaries cover all dates)', () => {
+    expect(summarizeFilters(f({ when: { preset: 'weekend' } }), new Map())).toBe('Any event');
+    expect(summarizeFilters(f({ when: { from: '2026-12-04T16:00:00.000Z', to: '2026-12-07T15:59:59.999Z' } }), new Map())).toBe('Any event');
+  });
 });
 
 describe('playerMatches', () => {

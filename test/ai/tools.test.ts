@@ -115,6 +115,13 @@ describe('write tools', () => {
     expect(await call('delete_watch', { watchId: 99 })).toMatch(/no watch/i);
     expect(out.pending).toEqual([]);
   });
+  test('create_watch refuses a player filter and normalises the window to all dates', async () => {
+    expect(await call('create_watch', { kind: 'new_events', filters: { player: 'Alice' } })).toMatch(/can't filter by player/i);
+    expect(out.pending).toEqual([]);
+    await call('create_watch', { kind: 'new_events', filters: { types: ['NEXUS_NIGHT'], when: 'weekend' } });
+    await applyPending(ctx, U, out.pending[0]!);
+    expect(listWatches(ctx, U)[0]!.filters!.when).toEqual({ preset: 'all' });
+  });
   test('applyPending(create_watch) creates the watch', async () => {
     await call('create_watch', { kind: 'new_events', name: 'Nexus nights', filters: { types: ['NEXUS_NIGHT'], maxRegistered: 7 } });
     const msg = await applyPending(ctx, U, out.pending[0]!);

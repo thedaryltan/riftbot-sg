@@ -204,6 +204,18 @@ describe('find panel', () => {
     expect(t.calls.some((c) => c.method === 'answerCallbackQuery' && /Watch saved/.test(c.payload.text ?? ''))).toBe(true);
   });
 
+  test('save as watch refuses when a player filter is set, and saves for all dates otherwise', async () => {
+    const t = makeBot();
+    await t.send(t.cb(1, 'f'));
+    setUi(t.ctx.db, 1, { draft: { ...getUi(t.ctx.db, 1).draft, playerId: 'p1', when: { preset: 'weekend' } } });
+    await t.send(t.cb(1, 'fs:save'));
+    expect(listWatches(t.ctx, 1)).toHaveLength(0);
+    expect(t.calls.some((c) => c.method === 'answerCallbackQuery' && /can't filter by player/i.test(c.payload.text ?? ''))).toBe(true);
+    await t.send(t.cb(1, 'fs:pp:x'));
+    await t.send(t.cb(1, 'fs:save'));
+    expect(listWatches(t.ctx, 1)[0]!.filters!.when).toEqual({ preset: 'all' });
+  });
+
   test('draft starts from settings defaults, then from the last query', async () => {
     const t = makeBot();
     updateSettings(t.ctx, 1, { defaultArea: 'SG_MY' });
