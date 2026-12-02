@@ -52,6 +52,25 @@ describe('watch check', () => {
     expect(watchRepo.listWatches(h.ctx.db, 7)).toHaveLength(1);
   });
 
+  test('events more than 7 days out are polled at most every 30 min; nearer ones every run', async () => {
+    const far = '2026-12-20T10:00:00.000Z'; // 18 days out
+    const near = '2026-12-08T10:00:00.000Z'; // 6 days out
+    eventsRepo.upsertEvents(h.ctx.db, [
+      mkEvent(WAIT_ID, { registered: 16, capacity: 16, startsAt: far }),
+      mkEvent(CLOSED_ID, { regPolicy: 'CLOSED', startsAt: near }),
+    ], NOW);
+    createWatch(h.ctx, 7, { kind: 'spot', eventId: WAIT_ID });
+    createWatch(h.ctx, 7, { kind: 'reg_open', eventId: CLOSED_ID });
+    h.riot.detail = async (id) => (id === WAIT_ID ? withRegistered(16) : detailFixture('detail-closed'));
+    const callsFor = (id: string) => h.riot.detailCalls.filter((x) => x === id).length;
+    for (let min = 0; min < 30; min += 2) { h.setNow(at(min)); await runWatchCheck(h.ctx, sink); }
+    expect(callsFor(WAIT_ID)).toBe(1);
+    expect(callsFor(CLOSED_ID)).toBe(15);
+    h.setNow(at(30));
+    await runWatchCheck(h.ctx, sink);
+    expect(callsFor(WAIT_ID)).toBe(2);
+  });
+
   test('a free-up suppressed by the throttle still fires once the window passes while spots remain', async () => {
     eventsRepo.upsertEvents(h.ctx.db, [mkEvent(WAIT_ID, { registered: 16, capacity: 16 })], NOW);
     createWatch(h.ctx, 7, { kind: 'spot', eventId: WAIT_ID });
