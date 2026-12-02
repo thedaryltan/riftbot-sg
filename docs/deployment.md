@@ -212,35 +212,57 @@ Then re-run the setup and paste the new value; everything else keeps its current
 ./scripts/setup.sh
 ```
 
-**Change the AI model or daily limit.** Re-run `./scripts/setup.sh` and change `AI_MODEL` or `AI_DAILY_LIMIT`. Other settings (intervals, `AI_EFFORT`, `LOG_LEVEL`) are in `.env`; edit the file, then apply it:
+**Change the AI model or daily limit.** Re-run the setup and change `AI_MODEL` or `AI_DAILY_LIMIT`:
+
+```bash
+./scripts/setup.sh
+```
+
+Other settings (intervals, `AI_EFFORT`, `LOG_LEVEL`) are in `.env`; edit the file, then apply it:
 
 ```bash
 docker compose up -d
 ```
 
-**Move to a new host.** First deploy to the new host from your laptop, so the code is cloned there. At the prompts you can enter any values; they are replaced in the last step:
-
-```bash
-./scripts/deploy-remote.sh pi@new-host
-```
-
-Next, stop the bot on the new host, and on the old host too (two bots polling with one token fight each other):
+**Move to a new host.** Two bots polling with one token fight each other (Telegram answers `409 Conflict`), so stop the old one first. On the old host:
 
 ```bash
 docker compose down
 ```
 
-Copy `.env` and the `data/` folder from the old host into `~/riftbot-sg` on the new one. For example, from the old host:
+From your laptop, deploy to the new host with your real token and other values. Setup checks the token with Telegram, so made-up values are rejected:
 
 ```bash
-scp -r .env data pi@new-host:riftbot-sg/
+./scripts/deploy-remote.sh pi@new-host
 ```
 
-Finally, on the new host, run setup again and press Enter at each prompt to keep the copied values. It starts the bot:
+The bot starts on the new host with an empty database. Stop it there, so the old data can be put in place:
+
+```bash
+docker compose down
+```
+
+Copy `.env` and the `data/` folder from the old host to `~/riftbot-sg` on the new one. The files in `data/` are owned by user ID 1000, so you may need `sudo` to read them on the old host. One way, run on the old host:
+
+```bash
+sudo tar -czf riftbot-data.tgz .env data
+```
+
+```bash
+scp riftbot-data.tgz pi@new-host:riftbot-sg/
+```
+
+Then on the new host, unpack it over the empty database and start the bot again:
+
+```bash
+cd ~/riftbot-sg && sudo tar -xzf riftbot-data.tgz && rm riftbot-data.tgz
+```
 
 ```bash
 ./scripts/setup.sh
 ```
+
+Press Enter at each prompt to keep the values from the copied `.env`.
 
 ## Troubleshooting
 
@@ -252,7 +274,11 @@ Finally, on the new host, run setup again and press Enter at each prompt to keep
   ./scripts/logs.sh
   ```
 
-- A `401 Unauthorized` error means the token is wrong or was revoked. Re-run `./scripts/setup.sh` with the right one.
+- A `401 Unauthorized` error means the token is wrong or was revoked. Re-run the setup with the right one:
+
+  ```bash
+  ./scripts/setup.sh
+  ```
 - A `409 Conflict` error means **another copy is polling with the same token**: an old host, a test run on your laptop, or a second container. Stop the other one. Only one process can poll a bot at a time.
 - If the bot replies "This bot is invite-only.", you aren't approved yet. The admin (the ID you entered) sends `/admin`, taps Invite, and shares the link.
 
@@ -305,10 +331,16 @@ df -h
 
 Backups are capped at 7 files. Container logs are capped at 3 files of 10 MB each.
 
-**`permission denied` running `docker`.** You were just added to the `docker` group; log out and back in. Until then, put `sudo` in front of the command, as in the example below. The scripts do this automatically.
+**`permission denied` running `docker`.** You were just added to the `docker` group; log out and back in. Until then, put `sudo` in front of the command, for example: The scripts do this automatically.
 
 ```bash
 sudo docker compose ps
 ```
 
-**Starting over.** To remove the bot but keep your data, run `docker compose down`. To wipe everything, also delete the `data/` folder. This removes all users and watches.
+**Starting over.** To remove the bot but keep your data, run this:
+
+```bash
+docker compose down
+```
+
+To wipe everything, also delete the `data/` folder. This removes all users and watches.
