@@ -22,13 +22,18 @@ describe('renderAlert', () => {
     ['reg_open', '🔓 Registration is now open: Nexus &lt;Night&gt; &amp; Co'],
     ['event_changed', '⚠️ Nexus &lt;Night&gt; &amp; Co changed: time'],
     ['event_missing', '⚠️ Nexus &lt;Night&gt; &amp; Co is no longer listed — it may be cancelled'],
-    ['reminder_day', '⏰ Tomorrow: Nexus &lt;Night&gt; &amp; Co at '],
+    ['reminder_day', '⏰ Tomorrow (Fri 4 Dec): Nexus &lt;Night&gt; &amp; Co at 8:00am'],
     ['reminder_2h', '⏰ In 2 hours: Nexus &lt;Night&gt; &amp; Co at Store &quot;A&quot;'],
   ] as const)('%s', (kind, text) => {
     const s = renderAlert(al(kind, kind === 'event_changed' ? { fields: ['startsAt'] } : undefined), e);
     expect(s.text).toContain(text);
     expect(s.parseMode).toBe('HTML');
     expect(buttons(s)).toEqual([{ text: 'Open event', callback_data: 'e:e1' }]);
+  });
+
+  test('a held reminder_day shows only the date (it may be read on the event day)', () => {
+    const s = renderAlert(al('reminder_day'), e, { held: true });
+    expect(s.text).toBe('⏰ Fri 4 Dec: Nexus &lt;Night&gt; &amp; Co at 8:00am');
   });
 
   test('register_followup has Yes/No', () => {

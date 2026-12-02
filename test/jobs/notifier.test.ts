@@ -96,7 +96,8 @@ describe('notifier', () => {
     const summary = rec.sent[1].text;
     expect(summary).toContain('Night 1');
     expect(summary).toContain('Night 2');
-    expect(summary).toContain('Tomorrow: Night 3');
+    expect(summary).toContain('⏰ Fri 4 Dec: Night 3 at 8:00am'); // held text carries the date, not "Tomorrow"
+    expect(summary).not.toContain('Tomorrow');
     expect(summary.match(/Night 1\b/g)).toHaveLength(1);
     await flushHeld(h.ctx, sink);
     expect(rec.sent).toHaveLength(2);

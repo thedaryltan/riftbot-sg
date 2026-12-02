@@ -34,11 +34,54 @@ describe('time job', () => {
     h.setNow('2026-12-02T12:00:00.000Z'); // 20:00 SGT
     await runTimeJob(h.ctx, sink);
     await runTimeJob(h.ctx, sink);
-    expect(rec.sent.map((s) => s.text)).toEqual([expect.stringContaining('Tomorrow: Skirmish')]);
+    expect(rec.sent.map((s) => s.text)).toEqual(['⏰ Tomorrow (Thu 3 Dec): Skirmish at 7:00pm']);
     h.setNow('2026-12-03T09:00:00.000Z');
     await runTimeJob(h.ctx, sink);
     expect(rec.sent).toHaveLength(2);
     expect(rec.sent[1].text).toContain('In 2 hours: Skirmish');
+  });
+
+  test('marking registered on the event day sends no day-before reminder', async () => {
+    eventsRepo.upsertEvents(h.ctx.db, [mkEvent('e1', { name: 'Skirmish', startsAt: '2026-12-03T10:00:00.000Z' })], NOW); // 18:00 SGT Thu
+    h.setNow('2026-12-03T08:30:00.000Z'); // 16:30 SGT on the event day
+    regRepo.mark(h.ctx.db, 7, 'e1');
+    await runTimeJob(h.ctx, sink);
+    expect(rec.sent.map((s) => s.text)).toEqual([expect.stringContaining('In 2 hours: Skirmish')]);
+    expect(rec.sent.some((s) => /Tomorrow/.test(s.text))).toBe(false);
+  });
+
+  test('a day-before reminder held by quiet hours is flushed with its date, not "Tomorrow"', async () => {
+    settingsRepo.saveSettings(h.ctx.db, 7, { ...settingsRepo.defaultSettings(), quiet: { enabled: true, start: '19:00', end: '07:00' } });
+    eventsRepo.upsertEvents(h.ctx.db, [mkEvent('e1', { name: 'Skirmish', startsAt: '2026-12-03T11:00:00.000Z' })], NOW); // 19:00 SGT Thu
+    regRepo.mark(h.ctx.db, 7, 'e1');
+    h.setNow('2026-12-02T12:00:00.000Z'); // 20:00 SGT Wed, inside quiet hours: held
+    await runTimeJob(h.ctx, sink);
+    expect(rec.sent).toHaveLength(0);
+    h.setNow('2026-12-02T23:00:00.000Z'); // 07:00 SGT Thu, the event day: quiet hours over
+    await runTimeJob(h.ctx, sink);
+    expect(rec.sent).toHaveLength(1);
+    expect(rec.sent[0].text).toContain('⏰ Thu 3 Dec: Skirmish at 7:00pm');
+    expect(rec.sent[0].text).not.toContain('Tomorrow');
+    await runTimeJob(h.ctx, sink);
+    expect(rec.sent).toHaveLength(1);
+  });
+
+  test('register follow-up waits out quiet hours and then arrives with its Yes/No buttons', async () => {
+    settingsRepo.saveSettings(h.ctx.db, 7, { ...settingsRepo.defaultSettings(), quiet: { enabled: true, start: '23:00', end: '08:00' } });
+    eventsRepo.upsertEvents(h.ctx.db, [mkEvent('e1', { name: 'Cup' })], NOW);
+    kvSet(h.ctx.db, 'followup:7:e1', '2026-12-02T15:30:00.000Z'); // 23:30 SGT
+    h.setNow('2026-12-02T15:40:00.000Z');
+    await runTimeJob(h.ctx, sink);
+    h.setNow('2026-12-02T23:59:00.000Z'); // 07:59 SGT
+    await runTimeJob(h.ctx, sink);
+    expect(rec.sent).toHaveLength(0);
+    h.setNow('2026-12-03T00:00:00.000Z'); // 08:00 SGT
+    await runTimeJob(h.ctx, sink);
+    expect(rec.sent).toHaveLength(1);
+    expect(rec.sent[0].text).toBe('Did you register for Cup?');
+    expect(rec.sent[0].keyboard).toEqual([[{ text: 'Yes', data: 'e:reg:e1' }, { text: 'No', data: 'e:noreg:e1' }]]);
+    await runTimeJob(h.ctx, sink);
+    expect(rec.sent).toHaveLength(1);
   });
 
   test('flushes held alerts once quiet hours end', async () => {

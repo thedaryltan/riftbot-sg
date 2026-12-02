@@ -3,7 +3,7 @@ import { GrammyError, InlineKeyboard, type Bot } from 'grammy';
 import { encodeCb } from '../callbacks.js';
 import { backHomeRow, clip, esc, showScreen, type Screen } from '../ui.js';
 import type { Router } from '../router.js';
-import type { AlertRenderer, Send } from '../../jobs/notifier.js';
+import { dayReminderText, type AlertRenderer, type RenderOpts, type Send } from '../../jobs/notifier.js';
 import type { Alert, RiftEvent } from '../../domain/types.js';
 import { eventTime } from './results.js';
 import { formatSgt } from '../../time.js';
@@ -22,7 +22,7 @@ const FIELD_LABEL: Record<string, string> = { startsAt: 'time', address: 'locati
 const openRow = (e: RiftEvent) => new InlineKeyboard().text('Open event', encodeCb('e', e.id));
 
 /** One alert as a screen. Every alert has an `Open event` button (`e:<id>`); the follow-up has Yes/No instead. */
-export function renderAlert(a: Alert, e: RiftEvent): Screen {
+export function renderAlert(a: Alert, e: RiftEvent, opts: RenderOpts = {}): Screen {
   const name = esc(clip(e.name || '(unnamed)', 120));
   const html = (text: string, keyboard = openRow(e)): Screen => ({ text, keyboard, parseMode: 'HTML' });
   switch (a.kind) {
@@ -41,7 +41,7 @@ export function renderAlert(a: Alert, e: RiftEvent): Screen {
     case 'event_missing':
       return html(`⚠️ ${name} is no longer listed — it may be cancelled`);
     case 'reminder_day':
-      return html(`⏰ Tomorrow: ${name} at ${esc(formatSgt(e.startsAt, 'h:mma').replace(/[AP]M$/, (m) => m.toLowerCase()))}`);
+      return html(dayReminderText(name, e.startsAt, opts.held));
     case 'reminder_2h':
       return html(`⏰ In 2 hours: ${name} at ${esc(clip(e.storeName, 60))}`);
     case 'register_followup':
@@ -66,7 +66,7 @@ export function renderNewEventBatch(_alerts: Alert[], events: RiftEvent[], watch
 export function telegramRenderer(ctx: Ctx): AlertRenderer<InlineKeyboard> {
   const out = (s: Screen) => ({ text: s.text, keyboard: s.keyboard });
   return {
-    alert: (a, e) => out(renderAlert(a, e)),
+    alert: (a, e, opts) => out(renderAlert(a, e, opts)),
     newEventBatch(alerts, events, watchName) {
       const key = randomBytes(4).toString('hex');
       kvSet(ctx.db, `batch:${key}`, JSON.stringify({ at: ctx.now(), ids: events.map((e) => e.id), name: watchName }));
