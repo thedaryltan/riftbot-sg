@@ -19,6 +19,7 @@ import { registerStoreScreens } from './screens/stores.js';
 import { registerMyEventScreens } from './screens/myEvents.js';
 import { registerWatchScreens } from './screens/watches.js';
 import { registerSettingsScreens } from './screens/settings.js';
+import { registerAlertScreens } from './screens/alerts.js';
 import { renderHome, renderHelp } from './screens/home.js';
 import {
   renderAdmin, renderAdminInvite, renderAdminUsers, renderAdminConfirmDelete, renderAdminStatus, type AdminStatus,
@@ -108,6 +109,7 @@ export function createBot(ctx: Ctx, _deps: BotDeps = {}): { bot: Bot; router: Ro
   registerMyEventScreens(router, ctx);
   registerWatchScreens(router, ctx);
   registerSettingsScreens(router, ctx);
+  registerAlertScreens(router, ctx);
 
   const adminGuard = (h: (c: BotContext, args: string[]) => Promise<void>) => async (c: BotContext, args: string[]) => {
     if (!isAdmin(c)) return router.stale(c);

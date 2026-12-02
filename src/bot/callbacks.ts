@@ -1,4 +1,4 @@
-export const ROUTES = ['home', 'f', 'fs', 'r', 'e', 'ep', 'pl', 'st', 'sts', 'me', 'w', 'wa', 's', 'ss', 'ai', 'adm'] as const;
+export const ROUTES = ['home', 'f', 'fs', 'r', 'e', 'ep', 'pl', 'st', 'sts', 'me', 'w', 'wa', 's', 'ss', 'ai', 'adm', 'fu', 'nb'] as const;
 
 const MAX_BYTES = 64;
 
