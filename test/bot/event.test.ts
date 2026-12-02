@@ -39,6 +39,15 @@ describe('event detail', () => {
     expect(amp.text).toMatch(/&amp;…$/); // no half entity at the cut
   });
 
+  test('renderEventDetail never cuts a long description inside an emoji', () => {
+    const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+    for (let pad = 0; pad < 4; pad++) {
+      const s = renderEventDetail(ev, detail({ description: 'x'.repeat(pad) + '🎉'.repeat(4000) }), opts);
+      expect(s.text.length).toBeLessThanOrEqual(4096);
+      expect(s.text).not.toMatch(lone);
+    }
+  });
+
   test('detail escapes HTML and shows §6.4 fields', () => {
     const s = renderEventDetail(ev, detail({ description: '<script>' }), opts);
     expect(s.parseMode).toBe('HTML');

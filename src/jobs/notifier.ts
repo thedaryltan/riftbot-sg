@@ -8,6 +8,7 @@ import * as settingsRepo from '../db/repos/settings.js';
 import * as storesRepo from '../db/repos/stores.js';
 import * as watchRepo from '../db/repos/watches.js';
 import { formatSgt } from '../time.js';
+import { clip } from '../text.js';
 import { log } from '../log.js';
 
 export type Send<K = unknown> = (tgId: number, text: string, keyboard?: K) => Promise<void>;
@@ -42,7 +43,6 @@ const MAX_TEXT = 4096;
 const BATCH_LIST = 10;
 const ADMIN_THROTTLE_MS = 3600_000;
 
-const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const FIELD_LABEL: Record<string, string> = { startsAt: 'time', address: 'location', storeId: 'store' };
 const openBtn = (e: RiftEvent): PlainKeyboard => [[{ text: 'Open event', data: `e:${e.id}` }]];
 

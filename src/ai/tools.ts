@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { DateTime } from 'luxon';
 import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { SGT } from '../time.js';
+import { clip } from '../text.js';
 import { badges, isFull, summarizeFilters } from '../domain/filters.js';
 import { DEFAULT_FILTERS, type Filters, type RiftEvent, type UserSettings, type Watch, type When } from '../domain/types.js';
 import * as eventsRepo from '../db/repos/events.js';
@@ -36,7 +37,6 @@ const MAX_LIST = 20;
 const MAX_PLAYERS = 40;
 const MAX_DESC = 1500;
 
-const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const json = (v: unknown) => JSON.stringify(v);
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('A date in Singapore time, YYYY-MM-DD');

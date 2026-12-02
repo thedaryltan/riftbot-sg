@@ -18,11 +18,7 @@ export function esc(s: string): string {
   return s.replace(/[&<>"]/g, (ch) => HTML_ESC[ch]!);
 }
 
-/** Truncates to `max` code points, ending with '…' when cut. */
-export function clip(s: string, max: number): string {
-  const cps = [...s];
-  return cps.length <= max ? s : cps.slice(0, Math.max(0, max - 1)).join('') + '…';
-}
+export { clip, truncateSafe } from '../text.js';
 export type Screen = { text: string; keyboard: InlineKeyboard; parseMode?: 'HTML' };
 
 /** Final row of every screen except Home. `back` is the callback data of the previous screen. */

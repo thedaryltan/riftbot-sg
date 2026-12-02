@@ -1,6 +1,6 @@
 import { InlineKeyboard } from 'grammy';
 import { encodeCb } from '../callbacks.js';
-import { backHomeRow, type Screen } from '../ui.js';
+import { backHomeRow, truncateSafe, type Screen } from '../ui.js';
 import type { UserRow } from '../../services/users.js';
 
 export interface AdminStatus {
@@ -34,7 +34,7 @@ export function renderAdminInvite(link: string): Screen {
 export function renderAdminUsers(users: UserRow[]): Screen {
   const kb = new InlineKeyboard();
   const lines = users.map((u) => `• ${u.name} (${u.tgId})`);
-  for (const u of users) kb.text(`🗑 ${u.name}`.slice(0, 40), encodeCb('adm', 'del', u.tgId)).row();
+  for (const u of users) kb.text(truncateSafe(`🗑 ${u.name}`, 40), encodeCb('adm', 'del', u.tgId)).row();
   return {
     text: users.length ? `Users (${users.length}):\n${lines.join('\n')}` : 'No users yet.',
     keyboard: withBack(kb, encodeCb('adm')),

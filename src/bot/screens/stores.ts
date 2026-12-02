@@ -1,6 +1,6 @@
 import { InlineKeyboard } from 'grammy';
 import { encodeCb } from '../callbacks.js';
-import { answerCb, backHomeRow, clip, esc, showScreen, type BotContext, type Screen } from '../ui.js';
+import { answerCb, backHomeRow, clip, esc, showScreen, truncateSafe, type BotContext, type Screen } from '../ui.js';
 import type { Router } from '../router.js';
 import { eventButtonLabel, RESULTS_PER_PAGE } from './results.js';
 import { getUi, setUi } from '../../db/repos/uiState.js';
@@ -92,7 +92,7 @@ export function registerStoreScreens(router: Router, ctx: Ctx): void {
 
   router.registerTextHandler('store', async (c, text) => {
     const uid = c.from!.id;
-    const q = text.trim().slice(0, 100);
+    const q = truncateSafe(text.trim(), 100);
     setUi(ctx.db, uid, { storeQuery: q || undefined });
     await list(c, uid, 0);
   });

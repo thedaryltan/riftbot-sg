@@ -1,7 +1,7 @@
 import { InlineKeyboard } from 'grammy';
 import { DateTime } from 'luxon';
 import { encodeCb } from '../callbacks.js';
-import { answerCb, backHomeRow, clip, esc, showScreen, type BotContext, type Screen } from '../ui.js';
+import { answerCb, backHomeRow, clip, esc, showScreen, truncateSafe, type BotContext, type Screen } from '../ui.js';
 import type { Router } from '../router.js';
 import { asOfLine, codeLabel, lastSweepAt, playerName } from './results.js';
 import { SGT, formatSgt } from '../../time.js';
@@ -279,7 +279,7 @@ export function registerFindScreens(router: Router, ctx: Ctx): void {
 
   router.registerTextHandler('text', async (c, text) => {
     const uid = c.from!.id;
-    const t = text.trim().slice(0, MAX_TEXT);
+    const t = truncateSafe(text.trim(), MAX_TEXT);
     const f = { ...getUi(ctx.db, uid).draft };
     if (t) f.text = t; else delete f.text;
     setUi(ctx.db, uid, { draft: f });
@@ -288,7 +288,7 @@ export function registerFindScreens(router: Router, ctx: Ctx): void {
 
   router.registerTextHandler('player', async (c, text) => {
     const uid = c.from!.id;
-    const q = text.trim().slice(0, MAX_TEXT);
+    const q = truncateSafe(text.trim(), MAX_TEXT);
     if (!q) return showPanel(c, ctx, uid);
     const hits = findPlayers(ctx, q);
     if (hits.length === 0) return showPanel(c, ctx, uid, `No players match "${q}".`);

@@ -122,6 +122,16 @@ describe('write tools', () => {
     await applyPending(ctx, U, out.pending[0]!);
     expect(listWatches(ctx, U)[0]!.filters!.when).toEqual({ preset: 'all' });
   });
+  test('get_event clips a long description without splitting an emoji', async () => {
+    eventsRepo.applyDetail(ctx.db, {
+      eventId: 'e1', description: '🎉'.repeat(2000), regPolicy: 'OPEN', countryCode: 'SG', registrationStartAt: null,
+      registrationEndAt: null, matchFormat: null, structure: null, roundCount: null, deckSubmissionPolicy: null, status: null,
+      endsAt: null, registered: 7, waitlisted: 0, capacity: 16, waitlistCapacity: 4, registrants: [],
+    }, NOW);
+    const desc: string = JSON.parse(await call('get_event', { id: 'e1' })).description;
+    expect(desc.length).toBeLessThanOrEqual(1500);
+    expect(desc).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/);
+  });
   test('applyPending(create_watch) creates the watch', async () => {
     await call('create_watch', { kind: 'new_events', name: 'Nexus nights', filters: { types: ['NEXUS_NIGHT'], maxRegistered: 7 } });
     const msg = await applyPending(ctx, U, out.pending[0]!);
