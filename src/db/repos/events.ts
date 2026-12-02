@@ -40,7 +40,7 @@ export function upsertEvents(db: Db, events: RiftEvent[], seenAt: string, raws?:
       capacity=excluded.capacity, waitlist_capacity=excluded.waitlist_capacity, registered=excluded.registered,
       waitlisted=excluded.waitlisted, fee_minor=excluded.fee_minor, currency=excluded.currency, pricing=excluded.pricing,
       address=excluded.address, city=excluded.city, lat=excluded.lat, lng=excluded.lng,
-      country=COALESCE(excluded.country, events.country),
+      country=CASE WHEN events.detail_fetched_at IS NOT NULL THEN events.country ELSE COALESCE(excluded.country, events.country) END,
       last_seen_at=excluded.last_seen_at, missing_since=NULL, raw_json=excluded.raw_json`);
   db.transaction(() => {
     for (const e of events) {

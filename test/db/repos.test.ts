@@ -80,6 +80,14 @@ describe('events', () => {
     expect(ev.getDetail(db, 'zzz')).toBeNull();
   });
 
+  test('sweep upsert never overwrites country once detail applied', () => {
+    ev.upsertEvents(db, [mkEvent('a', { country: 'MY' })], NOW);
+    expect(ev.getEvent(db, 'a')?.country).toBe('MY');
+    ev.applyDetail(db, mkDetail('a', [], { countryCode: 'SG' }), NOW);
+    ev.upsertEvents(db, [mkEvent('a', { country: 'MY' })], NOW);
+    expect(ev.getEvent(db, 'a')?.country).toBe('SG');
+  });
+
   test('applyDetail maps countryCode per R1', () => {
     ev.upsertEvents(db, [mkEvent('a'), mkEvent('b'), mkEvent('c')], NOW);
     ev.applyDetail(db, mkDetail('a', [], { countryCode: 'MY' }), NOW);
