@@ -189,7 +189,7 @@ describe('router: stale prompt', () => {
     const seen: string[] = [];
     t.router.fallbackText = async (_c, text) => { seen.push(text); };
     setUi(t.ctx.db, 1, { awaiting: 'text' });
-    await t.send(t.cb(1, 'e:zzz'));
+    await t.send(t.cb(1, 'w')); // a route that never touches awaiting itself
     expect(getUi(t.ctx.db, 1).awaiting).toBeNull();
     await t.send(t.msg(1, 'what is on tonight?'));
     expect(seen).toEqual(['what is on tonight?']);
