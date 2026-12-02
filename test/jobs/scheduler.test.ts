@@ -39,6 +39,21 @@ describe('scheduler', () => {
     stop();
   });
 
+  test('stop() resolves only after in-flight runs finish', async () => {
+    vi.useFakeTimers();
+    let release!: () => void;
+    const run = vi.fn(() => new Promise<void>((r) => { release = r; }));
+    const stop = startScheduler([{ name: 'slow', everyMs: 1000, run }]);
+    await vi.advanceTimersByTimeAsync(0);
+    let done = false;
+    void stop().then(() => { done = true; });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(done).toBe(false);
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toBe(true);
+  });
+
   test('a throwing job keeps being scheduled', async () => {
     vi.useFakeTimers();
     const run = vi.fn(async () => { throw new Error('x'); });

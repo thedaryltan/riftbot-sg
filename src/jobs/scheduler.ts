@@ -4,11 +4,13 @@ export interface Job { name: string; everyMs: number; run: () => Promise<void> }
 
 /**
  * Runs each job once now, then every `everyMs`. A tick is skipped while the job's previous run is
- * still going, so a job never overlaps itself. Errors are logged. Returns a stop function.
+ * still going, so a job never overlaps itself. Errors are logged. Returns a stop function whose
+ * promise resolves once every in-flight run has finished.
  */
-export function startScheduler(jobs: Job[]): () => void {
+export function startScheduler(jobs: Job[]): () => Promise<void> {
   let stopped = false;
   const timers: ReturnType<typeof setInterval>[] = [];
+  const inflight = new Set<Promise<void>>();
   for (const job of jobs) {
     let running = false;
     const tick = async () => {
@@ -26,11 +28,16 @@ export function startScheduler(jobs: Job[]): () => void {
         running = false;
       }
     };
-    void tick();
-    timers.push(setInterval(() => void tick(), job.everyMs));
+    const launch = () => {
+      const p = tick().finally(() => inflight.delete(p));
+      inflight.add(p);
+    };
+    launch();
+    timers.push(setInterval(launch, job.everyMs));
   }
   return () => {
     stopped = true;
     for (const t of timers) clearInterval(t);
+    return Promise.allSettled([...inflight]).then(() => undefined);
   };
 }
