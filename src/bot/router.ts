@@ -1,0 +1,66 @@
+import { log } from '../log.js';
+import { getUi, setUi } from '../db/repos/uiState.js';
+import { decodeCb } from './callbacks.js';
+import { showScreen, type BotContext } from './ui.js';
+import { renderHome } from './screens/home.js';
+import type { Db } from '../db/db.js';
+
+export type RouteHandler = (c: BotContext, args: string[]) => Promise<void>;
+export type TextHandler = (c: BotContext, text: string) => Promise<void>;
+
+export interface Router {
+  register(route: string, h: RouteHandler): void;
+  dispatch(c: BotContext, data: string): Promise<void>;
+  registerTextHandler(awaiting: string, h: TextHandler): void;
+  /** Runs for free text when no awaited input is pending. */
+  fallbackText: TextHandler;
+  handleText(c: BotContext, text: string): Promise<void>;
+  /** Replies "No longer available" and shows Home. */
+  stale(c: BotContext): Promise<void>;
+}
+
+export function createRouter(db: Db): Router {
+  const routes = new Map<string, RouteHandler>();
+  const texts = new Map<string, TextHandler>();
+
+  const stale = async (c: BotContext) => {
+    try { await c.answerCallbackQuery({ text: 'No longer available' }); } catch { /* not a callback */ }
+    if (!c.callbackQuery) await c.reply('No longer available');
+    await showScreen(c, renderHome());
+  };
+
+  const router: Router = {
+    register: (route, h) => { routes.set(route, h); },
+    registerTextHandler: (awaiting, h) => { texts.set(awaiting, h); },
+    fallbackText: async (c) => { await showScreen(c, renderHome()); },
+    stale,
+    async dispatch(c, data) {
+      const { route, args } = decodeCb(data);
+      const h = routes.get(route);
+      if (!h) return stale(c);
+      try {
+        await h(c, args);
+      } catch (e) {
+        log.error({ err: e, route }, 'route handler failed');
+        await stale(c);
+      }
+    },
+    async handleText(c, text) {
+      const uid = c.from?.id;
+      const awaiting = uid == null ? null : getUi(db, uid).awaiting;
+      const h = awaiting ? texts.get(awaiting) : undefined;
+      try {
+        if (h && uid != null) {
+          setUi(db, uid, { awaiting: null });
+          await h(c, text);
+        } else {
+          await router.fallbackText(c, text);
+        }
+      } catch (e) {
+        log.error({ err: e }, 'text handler failed');
+        await showScreen(c, renderHome());
+      }
+    },
+  };
+  return router;
+}

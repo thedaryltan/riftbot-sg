@@ -1,0 +1,152 @@
+import { Bot } from 'grammy';
+import { log } from '../log.js';
+import type { Ctx } from '../services/events.js';
+import * as users from '../services/users.js';
+import { isAllowed } from '../db/repos/users.js';
+import { kvGet, kvSet } from '../db/repos/kv.js';
+import { listUpcoming } from '../db/repos/events.js';
+import { OPS, DEFAULT_HASHES } from '../riot/hashes.js';
+import { REGION_ID } from '../services/events.js';
+import { encodeCb } from './callbacks.js';
+import { createRouter, type Router } from './router.js';
+import { showScreen, type BotContext } from './ui.js';
+import { renderHome, renderHelp } from './screens/home.js';
+import {
+  renderAdmin, renderAdminInvite, renderAdminUsers, renderAdminConfirmDelete, renderAdminStatus, type AdminStatus,
+} from './screens/admin.js';
+
+export const INVITE_ONLY = 'This bot is invite-only.';
+
+export interface BotDeps {
+  /** Reserved for later tasks (assistant, notifier wiring). */
+  [key: string]: unknown;
+}
+
+const SHORTCUTS: Record<string, string> = {
+  find: 'f', myevents: 'me', stores: 'sts', watches: 'w', settings: 's',
+};
+const COMING_SOON = ['f', 'me', 'sts', 'w', 's'];
+
+export function adminStatus(ctx: Ctx): AdminStatus {
+  let lastSweep: AdminStatus['lastSweep'] = null;
+  try { const v = kvGet(ctx.db, 'sweep:lastStatus'); if (v) lastSweep = JSON.parse(v); } catch { /* corrupt */ }
+  let errors = 0;
+  try {
+    const list = JSON.parse(kvGet(ctx.db, 'riot:errors') ?? '[]');
+    const cut = Date.parse(ctx.now()) - 24 * 3600_000;
+    if (Array.isArray(list)) errors = list.filter((t) => typeof t === 'string' && Date.parse(t) >= cut).length;
+  } catch { /* corrupt */ }
+  const hashes: Record<string, string> = {};
+  for (const op of OPS) hashes[op] = kvGet(ctx.db, `hash:${op}`) ?? `${DEFAULT_HASHES[op]} (default)`;
+  return {
+    lastSweep,
+    lastSuccessAt: kvGet(ctx.db, 'sweep:lastSuccessAt'),
+    eventCount: listUpcoming(ctx.db, REGION_ID, ctx.now()).length,
+    hashes,
+    riotErrors24h: errors,
+  };
+}
+
+export function createBot(ctx: Ctx, _deps: BotDeps = {}): { bot: Bot; router: Router } {
+  const bot = new Bot(ctx.config.telegramToken);
+  const router = createRouter(ctx.db);
+  const isAdmin = (c: BotContext) => c.from?.id === ctx.config.adminTelegramId;
+
+  // 1. private chats only
+  bot.use(async (c, next) => {
+    if (c.chat?.type !== 'private') return;
+    await next();
+  });
+
+  // 2. /start <code> redemption
+  bot.use(async (c, next) => {
+    const text = c.message?.text;
+    const uid = c.from?.id;
+    if (!text || uid == null || !/^\/start(@\w+)?\s+\S+/.test(text)) return next();
+    if (isAdmin(c) || isAllowed(ctx.db, uid)) return next();
+    const code = text.split(/\s+/)[1]!;
+    const name = [c.from?.first_name, c.from?.last_name].filter(Boolean).join(' ') || String(uid);
+    if (users.redeem(ctx, code, uid, name)) {
+      await showScreen(c, renderHome());
+      return;
+    }
+    await next();
+  });
+
+  // 3. allowlist
+  bot.use(async (c, next) => {
+    const uid = c.from?.id;
+    if (uid != null && (isAdmin(c) || isAllowed(ctx.db, uid))) return next();
+    if (c.callbackQuery) { try { await c.answerCallbackQuery(); } catch { /* ignore */ } }
+    await c.reply(INVITE_ONLY);
+  });
+
+  // 4. router
+  for (const r of COMING_SOON) {
+    router.register(r, async (c) => {
+      if (c.callbackQuery) await c.answerCallbackQuery({ text: 'Coming soon' }).catch(() => {});
+      else await c.reply('Coming soon');
+      await showScreen(c, renderHome());
+    });
+  }
+  router.register('home', async (c) => {
+    if (c.callbackQuery) await c.answerCallbackQuery().catch(() => {});
+    await showScreen(c, renderHome());
+  });
+
+  const adminGuard = (h: (c: BotContext, args: string[]) => Promise<void>) => async (c: BotContext, args: string[]) => {
+    if (!isAdmin(c)) return router.stale(c);
+    if (c.callbackQuery) await c.answerCallbackQuery().catch(() => {});
+    await h(c, args);
+  };
+  router.register('adm', adminGuard(async (c, args) => {
+    const [sub, id] = args;
+    switch (sub) {
+      case undefined: return showScreen(c, renderAdmin());
+      case 'inv': {
+        const code = users.invite(ctx);
+        return showScreen(c, renderAdminInvite(`https://t.me/${bot.botInfo.username}?start=${code}`));
+      }
+      case 'users': return showScreen(c, renderAdminUsers(users.listUsers(ctx)));
+      case 'del': {
+        const u = users.listUsers(ctx).find((x) => String(x.tgId) === id);
+        return u ? showScreen(c, renderAdminConfirmDelete(u)) : router.stale(c);
+      }
+      case 'delok': {
+        const u = users.listUsers(ctx).find((x) => String(x.tgId) === id);
+        if (!u) return router.stale(c);
+        users.removeUser(ctx, u.tgId);
+        return showScreen(c, renderAdminUsers(users.listUsers(ctx)));
+      }
+      case 'status': return showScreen(c, renderAdminStatus(adminStatus(ctx)));
+      default: return router.stale(c);
+    }
+  }));
+
+  bot.command('start', (c) => showScreen(c, renderHome()));
+  bot.command('help', (c) => showScreen(c, renderHelp()));
+  bot.command('admin', (c) => router.dispatch(c, encodeCb('adm')));
+  for (const [cmd, route] of Object.entries(SHORTCUTS)) {
+    bot.command(cmd, (c) => router.dispatch(c, encodeCb(route)));
+  }
+  bot.command('sethash', async (c) => {
+    if (!isAdmin(c)) return router.stale(c);
+    const [op, hash] = c.match.trim().split(/\s+/);
+    if (!op || !(OPS as readonly string[]).includes(op) || !hash || !/^[0-9a-f]{64}$/i.test(hash)) {
+      await c.reply(`Usage: /sethash <op> <sha256 hex>\nOps: ${OPS.join(', ')}`);
+      return;
+    }
+    kvSet(ctx.db, `hash:${op}`, hash.toLowerCase());
+    await c.reply(`Hash for ${op} updated.`);
+  });
+
+  bot.on('callback_query:data', (c) => router.dispatch(c, c.callbackQuery.data));
+  bot.on('message:text', async (c) => {
+    if (c.message.text.startsWith('/')) return router.stale(c); // unknown command
+    await router.handleText(c, c.message.text);
+  });
+  bot.on('message', (c) => showScreen(c, renderHome()));
+
+  bot.catch((err) => log.error({ err: err.error }, 'bot update failed'));
+  return { bot, router };
+}
