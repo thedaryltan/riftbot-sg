@@ -242,27 +242,55 @@ The bot starts on the new host with an empty database. Stop it there, so the old
 docker compose down
 ```
 
-Copy `.env` and the `data/` folder from the old host to `~/riftbot-sg` on the new one. The files in `data/` are owned by user ID 1000, so you may need `sudo` to read them on the old host. One way, run on the old host:
+Now move `.env` and `data/` from the old host to `~/riftbot-sg` on the new one. The files in `data/` are owned by user ID 1000, so use `sudo` to read them. The archive holds your secrets, so delete it on both hosts when you're done.
+
+On the old host, pack them (the owner change lets your normal user copy the archive):
 
 ```bash
 sudo tar -czf riftbot-data.tgz .env data
 ```
 
 ```bash
+sudo chown "$USER" riftbot-data.tgz
+```
+
+Still on the old host, send the archive to the new one. This needs SSH access from the old host to the new host; if you don't have that, copy the file via your laptop instead (download it, then upload it):
+
+```bash
 scp riftbot-data.tgz pi@new-host:riftbot-sg/
 ```
 
-Then on the new host, unpack it over the empty database and start the bot again:
+```bash
+rm riftbot-data.tgz
+```
+
+On the new host, go to the project folder:
 
 ```bash
-cd ~/riftbot-sg && sudo tar -xzf riftbot-data.tgz && rm riftbot-data.tgz
+cd ~/riftbot-sg
 ```
+
+Remove the empty database the first run created, including its leftover WAL files, so nothing stale is replayed onto the restored data:
+
+```bash
+sudo rm -f data/riftbot.db data/riftbot.db-wal data/riftbot.db-shm
+```
+
+Unpack the archive and delete it:
+
+```bash
+sudo tar -xzf riftbot-data.tgz
+```
+
+```bash
+rm riftbot-data.tgz
+```
+
+Run setup again to start the bot. Press Enter at each prompt to keep the values from the copied `.env`:
 
 ```bash
 ./scripts/setup.sh
 ```
-
-Press Enter at each prompt to keep the values from the copied `.env`.
 
 ## Troubleshooting
 
@@ -331,7 +359,7 @@ df -h
 
 Backups are capped at 7 files. Container logs are capped at 3 files of 10 MB each.
 
-**`permission denied` running `docker`.** You were just added to the `docker` group; log out and back in. Until then, put `sudo` in front of the command, for example: The scripts do this automatically.
+**`permission denied` running `docker`.** You were just added to the `docker` group; log out and back in. Until then, put `sudo` in front of the command, as below. The scripts do this automatically.
 
 ```bash
 sudo docker compose ps
