@@ -1,6 +1,6 @@
 # riftbot-sg — Design
 
-Date: 2026-12-02 · Status: draft for approval
+Date: 2026-12-02 · Status: approved by user 2026-12-02 (with revisions)
 
 ## 1. Intent
 
@@ -101,7 +101,8 @@ Findings from a 77-event sample across all types:
 - `registrationPolicy`: 60 OPEN, 17 CLOSED. CLOSED appears on Skirmish, Pre-Rift, Nexus Cup, Challenge Series and Learn to Play. Some stores keep registration closed and take sign-ups externally, e.g. a Google Form in the description.
 - **`registrationStartAt` / `registrationEndAt` were null on all 77.** Stores in this area don't set them, so "registration opens" is detected as a CLOSED→OPEN policy change instead (§6.7).
 - Currency is per event: mostly SGD, plus MYR (Johor), IDR (Batam falls inside the 40 km circle), and occasional USD on Singapore stores that set it up wrong. Display the currency as given. The Area filter (§6.3) excludes Indonesia and Johor by default via `countryCode`/address.
-- **Privacy:** the response also includes `tournamentRegistrants` with player display names and tag lines. **The bot must never store, log or display these.** Map only the fields above.
+- `tournamentRegistrants[]`: `{ id, status (REGISTERED|WAITLISTED), waitlistPosition, checkedIn, player { id displayName tagLine } }`. This is public on the event page. The bot stores and shows it, and supports player search (§6.4, §6.3a). Store only `player.id`, `displayName`, `tagLine`, `status` and `waitlistPosition`, and ignore the rest of the registrant fields.
+- `tournamentParticipants` and `stages` (pairings and standings once an event runs) were empty for unstarted events and are not used in v1.
 
 ### 5.3 Persisted-query hash discovery
 The hash for each operation changes when Riot redeploys, but old hashes keep working for a while: the riftfound hash from 2026-09-15 still worked on 2026-12-02. Recovery:
@@ -145,20 +146,25 @@ Type:     [Skirmish ✓] [Nexus Night] [more…]
 Format:   [Constructed ✓] [Sealed] [Draft] [Any]
 Players:  [1v1] [2v2] [Any ✓]
 When:     [Today] [This weekend ✓] [7 days] [14 days] [Pick dates]
-Status:   [Open ✓] [Full] [Waitlist] [Reg. closed] [Any]
+Reg.:     [Open ✓] [Closed] [Any]
+Spots:    [Has spots ✓] [Full] [Any]   Waitlist: [Only with waitlist]
 Size:     [< 8 registered ✓] [< 16] [≥ N spots left…] [Any]
 Fee:      [Free] [≤ SGD 15] [Any ✓]
 Stores:   [All ✓] [My stores]
 Area:     [Singapore ✓] [+ Johor]
-[🔤 Text search: "abyss"]   [♻ Reset]
+[🔤 Text search: "abyss"]   [👤 Player: "rubyrose"]   [♻ Reset]
 [Show 12 results →]   [💾 Save as watch]
 ```
 
 - Filter definitions:
-  - **open**: registrationPolicy is OPEN (or unknown) and registered < capacity.
-  - **registration closed**: registrationPolicy is CLOSED (shown as 🔒, with a hint to check the description for how to join).
-  - **full**: registered ≥ capacity.
-  - **waitlist**: waitlistCapacity > 0, or waitlisted count > 0.
+  - **Registration** and **spots** are two independent filters, because a closed event isn't necessarily full and a full event isn't necessarily closed. Some organizers keep registration closed, take sign-ups out-of-band and add names to the event directly.
+    - **Reg. open**: registrationPolicy is OPEN. Before details are fetched it's unknown, and unknown counts as open.
+    - **Reg. closed**: registrationPolicy is CLOSED. Shown as 🔒, with a hint to check the description for how to join.
+    - **Has spots**: registered < capacity. **Full**: registered ≥ capacity. Both are based on counts alone, regardless of registration policy.
+    - Combined examples: "open + has spots" means you can sign up now. "Closed + has spots" means contact the organizer. "Full" with any policy is a candidate for a spot watch.
+    - Badges in results and detail: `🟢 open`, `🔒 closed`, `⛔ full`. An event can show both 🔒 and ⛔.
+  - **Only with waitlist**: waitlistCapacity > 0, or waitlisted count > 0.
+  - **Player** (§6.3a): only events where a registered or waitlisted player's displayName or `displayName#tagLine` contains the text (case-insensitive).
   - **registered**: the REGISTERED count.
   - **spots left**: capacity − registered.
   - **Text search**: case-insensitive substring match on event name, store name and address.
@@ -167,13 +173,24 @@ Area:     [Singapore ✓] [+ Johor]
 - Results: 5 per page, sorted by start time, with ◀ ▶ buttons. Each result is one button labelled roughly `Sat 19 Dec 2:00pm · ABYSS SKIRMISH 2 · 12/16`. Tapping it opens the detail screen.
 - Searches run against the local DB, not live against Riot, so they're instant. The panel footer shows "Data as of HH:MM".
 
+### 6.3a Player search
+- Home → 🔎 Find events → `👤 Player`, or the assistant ("is rubyrose playing anything this weekend?"). Type part of a display name or `name#tag`.
+- If several distinct players match, the bot lists them as buttons (`RubyRose#SG1 · 3 upcoming`) so the user can pick one. Then it shows that player's upcoming events, with the usual result buttons and a status per event (registered / waitlisted #n).
+- Player search can be combined with the other filters, e.g. Skirmishes this weekend that rubyrose is in.
+- Players are matched by Riot `player.id`, so a name change doesn't break watches. The latest displayName and tagLine are shown.
+- Data freshness: registrant lists come from the detail fetch (§7), so they're up to ~6 h old for near-term events. Results show "lists as of …". Opening an event's detail refreshes its list live (below).
+
 ### 6.4 Event detail
-Name, type, format, 1v1/2v2, BO1/BO3 and structure, date/time (SGT), store and address, fee, `registered/capacity`, waitlisted count and waitlist capacity, registration open/closed, deck-list requirement, and description (when known, truncated to fit Telegram).
+Name, type, format, 1v1/2v2, BO1/BO3 and structure, date/time (SGT), store and address, fee (in the event's own currency, as listed), `registered/capacity`, waitlisted count and waitlist capacity, registration badge (🟢/🔒) and spots badge (⛔ when full), deck-list requirement, and description (when known, truncated to fit Telegram).
+
+- **Opening detail refreshes the event live** with one detail request through the shared rate limiter, unless it was fetched in the last 5 minutes. If Riot is slow or unavailable, show the stored data with "as of …".
+- `👥 Players (16 + 2 waitlisted)` opens the player list: registered players alphabetically as `displayName#tagLine`, then waitlisted players by waitlist position, paginated 20 per page. A player button shows that player's other upcoming events (§6.3a).
 
 Buttons:
 - `🌐 Open on playriftbound ↗` (URL button).
 - `✅ I'm registered` / `✖ Unmark`.
-- `🔔 Alert me if a spot opens` (only when the event is full).
+- `👥 Players`.
+- `🔔 Alert me if a spot opens` (only when the event is full, whatever its registration policy).
 - `🔔 Alert me when registration opens` (only when registrationPolicy is CLOSED).
 - `⭐ Favourite store`.
 - `🔔 Watch this store`.
@@ -210,7 +227,7 @@ Rules:
 ### 6.8 AI assistant
 - Any free-text message that isn't the answer to a prompt in a button flow (e.g. a text-search prompt) goes to the assistant.
 - It uses the Anthropic Messages API with tool use (`@anthropic-ai/sdk`, tool runner with Zod tools). The tools call the same service functions as the buttons:
-  - `search_events(filters)`, `get_event(id)`, `find_stores(query)`
+  - `search_events(filters)` (filters include `player`), `get_event(id)` (includes the player list), `find_players(query)`, `find_stores(query)`
   - `list_favourites`, `add_favourite(store)`, `remove_favourite(store)`
   - `list_watches`, `create_watch(spec)`, `delete_watch(id)`, `pause_watch(id)`
   - `list_my_events`, `mark_registered(event)`, `unmark_registered(event)`
@@ -241,7 +258,7 @@ Repeats of the same issue are sent at most once per hour, followed by a "recover
 | Job | When | Riot requests | Purpose |
 |---|---|---|---|
 | Full sweep | every 15 min | ~14 | Upsert all events and stores. Detect new, changed and missing events. Fire new-event watches and change alerts. |
-| Detail fetch | after each sweep | 1 per *new* event, then refresh: events in the next 7 days every 6 h, others daily | Description, registrationPolicy, countryCode, match format. On first run it backfills ~1,400 events at 1 req/s (~25 min) in the background, starting with the nearest events. Search results show "registration status as of …" when the data is stale. |
+| Detail fetch | after each sweep | 1 per *new* event, then refresh: events in the next 7 days every 6 h, others daily | Description, registrationPolicy, countryCode, match format, registrant list. On first run it backfills ~1,400 events at 1 req/s (~25 min) in the background, starting with the nearest events. Search results show "registration status as of …" when the data is stale. |
 | Watch check | every 2 min | 1 per *distinct* event under a spot or registration-opens watch | Fast spot-opened and registration-opened alerts via the detail query. |
 | Time-based | every 1 min | 0 | Reminders for registered events. |
 | Cleanup | daily | 0 | Drop events more than 1 day past, expired invites, ended watches. Back up the DB. |
@@ -264,7 +281,7 @@ src/
 ```
 
 - **Libraries:** grammY (with `@grammyjs/menu` and `@grammyjs/conversations` as helpful), better-sqlite3, zod, `@anthropic-ai/sdk`, pino for logs, vitest for tests. The scheduler is a small in-process interval runner, so no cron dependency is needed.
-- **Main tables:** `regions`, `stores`, `events` (with region, raw JSON snapshot, first_seen_at, last_seen_at, missing_since), `event_details`, `users`, `invites`, `favourites`, `watches` (type, filter JSON, event_id, paused), `registrations`, `alerts_sent`, `ai_usage` (user, date, count), `settings` (per user), `kv` (hashes, last sweep status).
+- **Main tables:** `regions`, `stores`, `events` (with region, raw JSON snapshot, first_seen_at, last_seen_at, missing_since), `event_details`, `players` (riot player id, latest displayName, tagLine), `event_registrants` (event, player, status, waitlistPosition, fetched_at; the whole list is replaced on each detail fetch), `users`, `invites`, `favourites`, `watches` (type, filter JSON, event_id, paused), `registrations`, `alerts_sent`, `ai_usage` (user, date, count), `settings` (per user), `kv` (hashes, last sweep status).
 - **Time:** stored in UTC and displayed in Asia/Singapore.
 - **Region-aware:** events and stores carry `region_id`. The single seeded region is Singapore (centre 1.3521, 103.8198; radius 40 km). Sweeps loop over regions.
 
@@ -279,8 +296,9 @@ src/
 
 ## 10. Testing
 - Unit tests for the domain logic: filter matching, open/full/size definitions, new-event diffing and baselines, spot re-arm and throttle, alert de-duplication, quiet hours, reminder scheduling, SGT date handling.
-- Riot client tests against recorded fixtures: search page, detail, the error shape for an unknown hash, and a manifest chunk. Fixtures must be scrubbed of `tournamentRegistrants` player data.
-- A test that the detail mapper drops registrant and participant data.
+- Riot client tests against recorded fixtures: search page, detail (including registrants and a waitlist), the error shape for an unknown hash, and a manifest chunk.
+- Filter tests that cover the registration × spots combinations: open+spots, closed+spots, open+full, closed+full, unknown policy.
+- Player search tests: partial name, `name#tag`, case-insensitive, same name with different tags, and a renamed player (same id).
 - Hash discovery tested on fixture HTML/JS: the manifest is found through a nested chunk reference.
 - AI tools: unit-test that write tools produce pending actions and do nothing until confirmed.
 - A manual smoke test against the live API plus a test bot token before deploying.
@@ -288,12 +306,14 @@ src/
 ## 11. Roadmap (after v1)
 - More regions: users pick a region, and regions get added to the sweep. The data model already supports this.
 - Group chat support (e.g. a store or community channel feed).
+- Player watch: "tell me when player X registers for an event". The data is already collected in v1, so this is a new watch type.
+- Indonesian (Batam) events and other neighbouring areas.
 - Calendar export (.ics) for My events.
 - Automated deploy to the Pi (GitHub Actions + Tailscale).
 
 ## 12. Decisions and who made them
 
-**User's decisions:** Telegram, private chats only; small invite-only group, onboarded manually; button-first UI; per-user favourites, watches and reminders; the Riot API as the only source (UVS out); hash re-discovery is acceptable; TypeScript; Raspberry Pi 5 hosting; Singapore by default, other regions on the roadmap; registration-opens alerts (via OPEN/CLOSED policy changes, since Riot's start times are unused here); reminders for registered events with day-before and/or 2-hours-before chosen per user; AI assistant with confirm-before-change; 20 AI messages per user per day; model Claude Haiku 5.5, switchable in config; admin alerted on fetch failure.
+**User's decisions:** Telegram, private chats only; small invite-only group, onboarded manually; button-first UI; per-user favourites, watches and reminders; the Riot API as the only source (UVS out); hash re-discovery is acceptable; TypeScript; Raspberry Pi 5 hosting; Singapore by default, other regions on the roadmap; registration-opens alerts (via OPEN/CLOSED policy changes, since Riot's start times are unused here); reminders for registered events with day-before and/or 2-hours-before chosen per user; AI assistant with confirm-before-change; 20 AI messages per user per day; model Claude Haiku 5.5, switchable in config; admin alerted on fetch failure; registration (open/closed) and capacity (spots/full) as separate filters; registered player names and tags shown on events and searchable; display each event's own currency; Indonesian events excluded for now.
 
 **My calls, open to correction:**
 - Invite deep links.
