@@ -18,8 +18,11 @@ WORKDIR /app
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-RUN mkdir -p /app/data && chown -R node:node /app/data
-USER node
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh && mkdir -p /app/data && chown -R node:node /app/data
 VOLUME /app/data
+# Runs as root only to fix data-dir ownership, then drops to node (see entrypoint.sh).
+# The healthcheck stays root and opens the db read-only.
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 HEALTHCHECK --interval=5m --timeout=10s --start-period=30s CMD node dist/health.js
 CMD ["node", "dist/main.js"]
