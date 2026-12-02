@@ -41,11 +41,18 @@
 
 ```
 package.json, tsconfig.json, vitest.config.ts, .env.example, Dockerfile, docker-compose.yml, README.md
+docs/deployment.md          deployment guide (Pi, EC2, VPS, operations, troubleshooting)
+scripts/setup.sh            on-host interactive setup + deploy (idempotent)
+scripts/deploy-remote.sh    laptop → host over SSH, runs setup.sh there
+scripts/update.sh, scripts/backup-now.sh, scripts/logs.sh
+scripts/lib/env.sh          shared helpers: prompt, read/write .env, validate
+assets/branding/PROMPT.md   brief for generating avatar / description picture / banner
 src/
   config.ts                 env → Config (zod)
   log.ts                    pino logger
   time.ts                   SGT helpers (luxon)
   main.ts                   wires db, riot, jobs, bot; starts long polling
+  health.ts                 container healthcheck (exit 0 if last good sweep ≤ 45 min old)
   domain/
     types.ts                shared domain types (Event, Filters, Watch, …)
     area.ts                 country / area classification
@@ -570,23 +577,25 @@ Mock the Anthropic client by injecting a `createRunner` dependency into `runAssi
 
 ---
 
-### Task 14: Main wiring, Docker, docs, live smoke test
+### Task 14: Main wiring, Docker, healthcheck, live smoke test
 
 **Files:**
-- Create/modify: `src/main.ts`, `Dockerfile`, `docker-compose.yml`, `README.md`
+- Create/modify: `src/main.ts`, `src/health.ts`, `Dockerfile`, `docker-compose.yml`
+- Test: `test/health.test.ts`
 - Test: manual smoke test (below)
 
 **Interfaces:**
 - Consumes: everything.
 - Produces:
   - `main()`: `loadConfig` → `openDb(dataDir/riftbot.db)` → seed the SG region → `RateLimiter` → `RiotClient` with `HashStore` + `makeOnHashRejected` → notifier → `startScheduler` (sweep, details after sweep, watchCheck, timeJob, daily cleanup at 04:00 SGT) → `bot.start()` (long polling, `allowed_updates: ['message','callback_query']`). On SIGTERM, stop the scheduler and the bot and close the db.
-  - Dockerfile: `node:22-slim`, install build tools only in the build stage (better-sqlite3), `npm ci`, `npm run build`, then a runtime stage with `node dist/main.js`, as a non-root user.
-  - docker-compose: service `riftbot`, `restart: unless-stopped`, `env_file: .env`, volume `./data:/app/data`.
-  - README: what the bot does, setup (BotFather token, admin id via @userinfobot, `.env`), `docker compose up -d --build`, updating (`git pull && docker compose up -d --build`), backups location, healthchecks.io setup, `/admin` and `/sethash`.
+  - `health.ts`: `checkHealth(db, nowIso, maxAgeMin = 45): boolean`, which reads kv `sweep:lastSuccessAt`. Run as `node dist/health.js`, it exits 0 or 1. During the first 20 minutes after start (kv `process:startedAt`) it exits 0, so the first sweep has time to finish.
+  - Dockerfile: `node:22-slim` multi-stage, with build tools only in the build stage (better-sqlite3), `npm ci`, `npm run build`. The runtime stage runs `node dist/main.js` as a non-root user, with `HEALTHCHECK --interval=5m CMD node dist/health.js`. No architecture-specific base images, so it builds on arm64 and amd64.
+  - docker-compose: service `riftbot`, `restart: unless-stopped`, `env_file: .env`, volume `./data:/app/data`, logging `json-file` with `max-size: 10m, max-file: 3`.
 
-- [ ] **Step 1:** Implement `main.ts`, the Docker files and the README.
-- [ ] **Step 2:** Run `npm run build && npx vitest run`. Expected: build OK, all tests PASS.
-- [ ] **Step 3: Live smoke test** (needs a test bot token): run `npm run dev`, then check:
+- [ ] **Step 1: Write failing test** `checkHealth`: true when the last success was 10 min ago, false at 50 min, true during the startup grace period when there's no success yet.
+- [ ] **Step 2:** Implement `main.ts`, `health.ts` and the Docker files.
+- [ ] **Step 3:** Run `npm run build && npx vitest run`. Expected: build OK, all tests PASS.
+- [ ] **Step 4: Live smoke test** (needs a test bot token): run `npm run dev`, then check:
   - the first sweep logs `pages=14±3 events≈1400 complete=true`;
   - `/start` as the admin shows Home;
   - Find → Skirmish, This weekend, Reg. open, Has spots returns results whose counts match playriftbound.com;
@@ -594,8 +603,55 @@ Mock the Anthropic client by injecting a `createRunner` dependency into `runAssi
   - a player search for a name from that list finds the event;
   - creating a spot watch on a full event, then deleting it, works;
   - an AI message "skirmishes this weekend with under 8 players" returns events (needs `ANTHROPIC_API_KEY`).
-- [ ] **Step 4:** `docker build .` on any machine (an arm64 build is checked on the Pi at deploy time). Expected: the image builds.
-- [ ] **Step 5:** Commit `feat: main wiring, Docker deployment, README`.
+- [ ] **Step 5:** `docker build .` (amd64 here). If `docker buildx` is available, also `docker buildx build --platform linux/arm64 .`. Expected: the image builds.
+- [ ] **Step 6:** Commit `feat: main wiring, Docker image, healthcheck`.
+
+---
+
+### Task 15: Setup and deploy scripts, deployment guide, branding brief
+
+**Files:**
+- Create: `scripts/lib/env.sh`, `scripts/setup.sh`, `scripts/deploy-remote.sh`, `scripts/update.sh`, `scripts/backup-now.sh`, `scripts/logs.sh`, `docs/deployment.md`, `assets/branding/PROMPT.md`, `assets/branding/.gitkeep`; modify `README.md`
+- Test: `test/scripts/setup.test.ts` (vitest runs bash via `child_process`)
+
+**Interfaces:**
+- Consumes: `docker-compose.yml` and `dist/health.js` (Task 14); the env var names in `.env.example` (Task 1).
+- Produces (bash, `set -euo pipefail`, shellcheck-clean):
+  - `scripts/lib/env.sh`: `env_get FILE KEY`, `env_set FILE KEY VALUE` (replace or append, no other lines touched, quoting-safe), `prompt VAR "Label" DEFAULT [--secret] [--required] [--pattern REGEX]` (hidden input via `read -s`; a secret's default shows as `••••1234`; Enter keeps the current value).
+  - `scripts/setup.sh [--non-interactive] [--dry-run] [--yes]` does the steps in spec §9.1 in order:
+    1. OS/arch detection from `/etc/os-release` + `uname -m`
+    2. Docker/Compose check and install offer (`--yes` auto-accepts)
+    3. Prompts:
+       - `TELEGRAM_BOT_TOKEN` (pattern `^[0-9]+:[A-Za-z0-9_-]{35,}$`, then `curl -s https://api.telegram.org/bot$TOKEN/getMe` must return `"ok":true`; the token goes through a curl config on stdin, never on the command line)
+       - `ADMIN_TELEGRAM_ID` (`^[0-9]+$`)
+       - `ANTHROPIC_API_KEY` (optional)
+       - `AI_MODEL` (default `claude-haiku-5-5`)
+       - `AI_DAILY_LIMIT` (default 20)
+       - `HEALTHCHECK_URL` (optional)
+    4. Write `.env` with `umask 077`, `mkdir -p data/backups`
+    5. `docker compose up -d --build`
+    6. Poll `docker inspect --format '{{.State.Health.Status}}'` for up to 3 min, print `docker compose logs --tail 20`, and end with `✅ riftbot is running — open https://t.me/<username> and send /start`.
+
+    `--non-interactive` reads the same variables from the environment and fails listing any missing required ones. `--dry-run` skips Docker and the getMe check.
+  - `scripts/deploy-remote.sh [-i KEY] [--branch B] [--repo URL] user@host`: `ssh -t` to the host. It installs git if missing (apt or dnf), clones `--repo` (default: `git remote get-url origin` locally, converted to https) into `~/riftbot-sg` or runs `git pull`, then `cd ~/riftbot-sg && scripts/setup.sh`.
+  - `update.sh`: `git pull --ff-only && docker compose up -d --build && docker image prune -f`. `backup-now.sh`: `docker compose exec riftbot node dist/backup.js` (reuse the Task 8 backup function behind a tiny entry point `src/backup.ts`). `logs.sh`: `docker compose logs -f --tail 100`.
+
+- [ ] **Step 1: Write failing tests** (temp dir copy of `scripts/`, `PATH` stub for `docker`/`curl`):
+
+```ts
+test('setup --non-interactive --dry-run writes .env with 600 perms and all keys', ...);
+test('setup --non-interactive fails listing missing TELEGRAM_BOT_TOKEN and ADMIN_TELEGRAM_ID', ...);
+test('re-running keeps existing values and only changes provided ones', ...);   // env_set preserves other lines
+test('invalid token format is rejected', ...);
+test('env_set handles values containing = and quotes', ...);
+```
+- [ ] **Step 2:** Run `npx vitest run test/scripts`. Expected: FAIL.
+- [ ] **Step 3:** Implement the scripts (`chmod +x`). Run `shellcheck scripts/*.sh scripts/lib/*.sh`. Expected: no warnings. Install shellcheck via apt if it's missing.
+- [ ] **Step 4:** Run the tests. Expected: PASS.
+- [ ] **Step 5:** Write `docs/deployment.md` with the sections in spec §9.2, in this order: Before you start (BotFather: `/newbot`, `/setdescription`, `/setabouttext`, `/setcommands` with the list `find - Find events`, `myevents - My registered events`, `stores - Browse stores`, `watches - My watches`, `settings - Settings`, `help - Help`, then `/setuserpic` and `/setdescriptionpic` using `assets/branding/`); Raspberry Pi 5; AWS EC2; Other VPS; Day-2 operations; Troubleshooting. Every command is in its own fenced block. Add a short "Deploy" section to README.md: one-liners for local and remote setup, plus a link to the guide.
+- [ ] **Step 6:** Write `assets/branding/PROMPT.md` with the text from the "Branding prompt" appendix below, verbatim, followed by the file names and sizes to save the results as.
+- [ ] **Step 7:** Manual check: on a clean Ubuntu container with Docker-in-Docker unavailable, `scripts/setup.sh --dry-run` walks through the prompts and writes `.env`. Expected: correct `.env`, no secrets printed.
+- [ ] **Step 8:** Commit `feat(deploy): interactive setup and remote deploy scripts, deployment guide, branding brief`.
 
 ---
 
@@ -610,5 +666,22 @@ Mock the Anthropic client by injecting a `createRunner` dependency into `runAssi
   - AI assistant: §6.8 → Task 13
   - Admin and access: §6.1/6.10 → Tasks 8, 9
   - Schedule: §7 → Task 8
-  - Deployment: §9 → Task 14
-- Player watch, more regions and Indonesian events are roadmap items (§11) and are not in this plan.
+  - Deployment, scripts, guide and branding: §9, §9.1–9.3 → Tasks 14–15
+- More regions and Indonesian events are roadmap items (§11) and are not in this plan. Player watches are explicitly out of scope (§2).
+
+---
+
+## Appendix: Branding prompt (copy into `assets/branding/PROMPT.md`)
+
+> I'm making an unofficial, fan-made Telegram bot called **riftbot-sg** that helps players in Singapore find local Riftbound trading-card-game events (tournaments at game stores). Please design original branding — **do not use any Riot Games or Riftbound logos, card art, champions, or trademarked symbols.**
+>
+> Style: clean, modern flat vector illustration; a friendly little robot/compass mascot holding a glowing card, with a subtle swirling "rift" portal behind it; a nod to Singapore via a minimal Marina Bay or Merlion-inspired silhouette (optional, keep it subtle). Palette: deep navy (#0F2A44) background, warm orange accent (#F08A24), teal glow (#2EC4B6), off-white (#F7F7F2). Bold, simple shapes that stay readable at small sizes; no small text.
+>
+> Please produce:
+> 1. **Bot avatar** — 512×512 PNG, mascot centred, works when cropped to a circle, no text.
+> 2. **Bot description picture** — 640×360 PNG, mascot on the left, the words "riftbot-sg" and "Find Riftbound events near you" on the right.
+> 3. **GitHub README banner** — 1280×640 PNG, wide composition with the mascot, the name "riftbot-sg", and the tagline "Unofficial Riftbound event finder for Singapore".
+>
+> Keep all three visually consistent (same mascot, palette and line weight).
+
+Save the results as `assets/branding/avatar-512.png`, `assets/branding/description-640x360.png` and `assets/branding/banner-1280x640.png`.

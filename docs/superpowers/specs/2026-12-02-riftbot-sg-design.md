@@ -29,6 +29,7 @@ The interface is built on buttons. Slash commands exist only as shortcuts.
 - Group chats. The bot works in private 1:1 chats only.
 - Regions other than Singapore. The data model is region-aware so regions can be added later (see §11).
 - Public sign-up or scaling to many users.
+- Watching specific players, e.g. alerts when player X registers. Player names are for viewing and searching only.
 
 **Anti-goals: failures even if it technically works**
 - Spamming users, for example one message per event, or repeated alerts for the same change.
@@ -292,7 +293,45 @@ src/
 - Long polling, so the Pi needs no open ports. Tailscale is for SSH/admin only.
 - Nightly `sqlite3 .backup` to `./data/backups`, keeping 7.
 - **Dead-man's switch:** after each successful sweep, ping `HEALTHCHECK_URL` (e.g. healthchecks.io). That covers a Pi that's down and can't report itself.
-- Deploying: `git pull && docker compose up -d --build` over Tailscale SSH. Automating this is out of scope for v1.
+- The same Docker setup runs on any Linux host: Raspberry Pi OS (arm64), Ubuntu or Debian VPS, AWS EC2 (Ubuntu or Amazon Linux 2023, arm64 Graviton or x86). The image must build on both arm64 and amd64.
+
+### 9.1 Setup and deploy scripts
+- **`scripts/setup.sh`** runs on the target machine and is idempotent:
+  1. Detect the OS and architecture. Supported: Debian, Raspberry Pi OS, Ubuntu, Amazon Linux 2023. Anything else gets a clear "unsupported" message.
+  2. Check for Docker and Compose. If either is missing, offer to install them: `get.docker.com` on Debian/Ubuntu/Pi OS, `dnf` on Amazon Linux. Then add the user to the `docker` group.
+  3. Prompt for configuration and write `.env` with `chmod 600`. Each prompt shows the current value as the default, so re-running only changes what you type:
+     - `TELEGRAM_BOT_TOKEN` (required, hidden input, format-checked as `<digits>:<35+ chars>`, then validated live with Telegram `getMe`, which shows the bot's @username)
+     - `ADMIN_TELEGRAM_ID` (required, numeric, with a hint to get it from @userinfobot)
+     - `ANTHROPIC_API_KEY` (optional, hidden; blank turns off the assistant)
+     - `AI_MODEL` (default `claude-haiku-5-5`), `AI_DAILY_LIMIT` (default 20)
+     - `HEALTHCHECK_URL` (optional)
+  4. Create `./data` and `./data/backups`, then run `docker compose up -d --build`.
+  5. Wait for the container's healthcheck, print the last log lines, and finish with: "Open t.me/<bot> and send /start".
+- Non-interactive mode: `scripts/setup.sh --non-interactive` reads the values from the environment instead of prompting, for automation. `--dry-run` writes `.env` and prints the commands without running Docker.
+- **`scripts/deploy-remote.sh user@host`** runs from the user's laptop:
+  1. Over SSH, ensure `git` is installed.
+  2. Clone the repo (or `git pull` if it's there) into `~/riftbot-sg` on the host.
+  3. Run `scripts/setup.sh` there in an interactive SSH session, so the prompts appear on the user's terminal.
+  This works with a Tailscale hostname (e.g. `pi@raspberrypi`), an EC2 public DNS name (`ubuntu@ec2-…`) or any VPS. It accepts `-i <keyfile>` for EC2 keys and `--branch <name>`.
+- **`scripts/update.sh`** (on host): `git pull`, `docker compose up -d --build`, and prune old images.
+- **`scripts/backup-now.sh`** (on host): makes a DB backup immediately. **`scripts/logs.sh`** follows the logs.
+- The container has a Docker `HEALTHCHECK` that fails if the last successful sweep is more than 45 minutes old. It reads a kv value through a tiny `node dist/health.js`.
+- Secrets live only in `.env` on the host. The scripts never echo them back or put them in a command line visible to `ps`.
+
+### 9.2 Deployment guide
+`docs/deployment.md` (and a short "Deploy" section in README.md that links to it) covers:
+- **Before you start:** create the bot with @BotFather (token, name, description, about text, commands list, avatar from §9.3); get your Telegram ID; optionally an Anthropic API key and a healthchecks.io check.
+- **Raspberry Pi 5:** Raspberry Pi OS Lite 64-bit, optional Tailscale for remote access, run `setup.sh` locally or `deploy-remote.sh` from a laptop, and power and SD-card tips (use an SSD or a quality card, since the DB writes often).
+- **AWS EC2:** a suggested instance (t4g.micro/small arm64 or t3.micro), AMI (Ubuntu 24.04 or Amazon Linux 2023), security group with inbound SSH only (no web ports needed), then `deploy-remote.sh -i key.pem ubuntu@<host>`. Note to keep the EBS volume as the data store.
+- **Other VPS** (DigitalOcean, Hetzner, Lightsail…): the same as EC2 without the AWS-specific steps.
+- **Day-2 operations:** update, logs, backups and restore, rotating the bot token or API key (re-run `setup.sh`), changing the AI model, moving to a new host (copy `data/` and `.env`).
+- **Troubleshooting:** the bot doesn't reply (token, or another instance already polling with the same token), Riot errors or hash-rotation messages, healthcheck emails, disk full.
+
+### 9.3 Branding assets
+- `assets/branding/` holds an original bot avatar (512×512 PNG, readable in a circle crop), a BotFather description picture (640×360 PNG) and a README banner (1280×640 PNG). They're generated externally from a prompt brief (`assets/branding/PROMPT.md`).
+- Assets must be original. Use no Riot or Riftbound logos, card art, champions, or trademarked marks. The name "riftbot-sg" is fine, and the bot describes itself as an unofficial fan tool.
+- `docs/deployment.md` explains how to upload the avatar and description picture via @BotFather (`/setuserpic`, `/setdescriptionpic`), and the commands list (`/setcommands`).
+- The bot itself does not send images in v1.
 
 ## 10. Testing
 - Unit tests for the domain logic: filter matching, open/full/size definitions, new-event diffing and baselines, spot re-arm and throttle, alert de-duplication, quiet hours, reminder scheduling, SGT date handling.
@@ -306,14 +345,15 @@ src/
 ## 11. Roadmap (after v1)
 - More regions: users pick a region, and regions get added to the sweep. The data model already supports this.
 - Group chat support (e.g. a store or community channel feed).
-- Player watch: "tell me when player X registers for an event". The data is already collected in v1, so this is a new watch type.
 - Indonesian (Batam) events and other neighbouring areas.
 - Calendar export (.ics) for My events.
-- Automated deploy to the Pi (GitHub Actions + Tailscale).
+- CI-driven deploy (GitHub Actions + Tailscale/SSH) on top of `deploy-remote.sh`.
 
 ## 12. Decisions and who made them
 
 **User's decisions:** Telegram, private chats only; small invite-only group, onboarded manually; button-first UI; per-user favourites, watches and reminders; the Riot API as the only source (UVS out); hash re-discovery is acceptable; TypeScript; Raspberry Pi 5 hosting; Singapore by default, other regions on the roadmap; registration-opens alerts (via OPEN/CLOSED policy changes, since Riot's start times are unused here); reminders for registered events with day-before and/or 2-hours-before chosen per user; AI assistant with confirm-before-change; 20 AI messages per user per day; model Claude Haiku 5.5, switchable in config; admin alerted on fetch failure; registration (open/closed) and capacity (spots/full) as separate filters; registered player names and tags shown on events and searchable; display each event's own currency; Indonesian events excluded for now.
+
+**Also the user's decisions:** no player watches; an interactive setup/deploy script for the Pi and other hosts (EC2/VPS) that prompts for secrets; a deployment guide in the repo; a prompt brief for generating branding assets.
 
 **My calls, open to correction:**
 - Invite deep links.
@@ -328,6 +368,9 @@ src/
 - The 40 km radius with a Singapore/Johor area filter.
 - Remembering last-used filters.
 - AI effort setting.
+- Docker on every host type; `setup.sh` (on-host) plus `deploy-remote.sh` (over SSH) rather than per-cloud tooling such as Terraform.
+- Telegram token validated with `getMe` during setup.
+- Container healthcheck based on sweep freshness.
 - A healthchecks.io dead-man's switch.
 - Docker on the Pi.
 
