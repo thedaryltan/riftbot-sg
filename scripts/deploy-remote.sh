@@ -59,6 +59,11 @@ if ! command -v git >/dev/null 2>&1; then
     exit 1
   fi
 fi
+if [ -e "$dir" ] && [ ! -d "$dir/.git" ]; then
+  echo "$dir exists but is not a git checkout, so it cannot be updated or cloned into." >&2
+  echo "Move or remove it (for example: mv $dir $dir.old) and run this again." >&2
+  exit 1
+fi
 if [ -d "$dir/.git" ]; then
   cd "$dir"
   if [ -n "$branch" ]; then

@@ -107,6 +107,14 @@ describe('setup.sh', () => {
     expect(sb.calls()).not.toContain('compose up');
   });
 
+  it('full run: readiness via the log line survives a flood of later log output (no SIGPIPE)', () => {
+    for (let i = 0; i < 20; i++) {
+      const r = sb.run('setup.sh', ['--non-interactive'], { env: { ...BASE, STUB_HEALTH: 'starting', STUB_LOG_FLOOD: '1' } });
+      expect(r.code, r.err).toBe(0);
+      expect(r.out).toContain('riftbot is running');
+    }
+  });
+
   it('full run: unhealthy container fails the setup', () => {
     const r = sb.run('setup.sh', ['--non-interactive'], { env: { ...BASE, STUB_HEALTH: 'unhealthy' } });
     expect(r.code).not.toBe(0);
@@ -192,6 +200,13 @@ describe('other scripts', () => {
     const c = sb.calls();
     expect(c).toContain('docker compose exec -T -u node riftbot node dist/backup.js');
     expect(c).toContain('docker compose logs -f --tail 100');
+  });
+});
+
+describe('deploy-remote.sh remote script', () => {
+  it('refuses with a clear message when ~/riftbot-sg exists without .git', () => {
+    const r = sb.run('deploy-remote.sh', ['--print', '--repo', 'https://github.com/a/b.git', 'pi@h']);
+    expect(r.out).toContain('is not a git checkout');
   });
 });
 

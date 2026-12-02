@@ -20,7 +20,9 @@ esac
 if [ "$1" = compose ]; then
   case "$*" in
     *"ps -q"*) echo cid123 ;;
-    *logs*) echo '{"level":30,"username":"${USERNAME}","msg":"bot started"}' ;;
+    *logs*)
+      echo '{"level":30,"username":"${USERNAME}","msg":"bot started"}'
+      if [ -n "$STUB_LOG_FLOOD" ]; then yes '{"level":30,"msg":"filler line to overflow the pipe buffer"}' | head -n 2000; fi ;;
   esac
 fi
 exit 0

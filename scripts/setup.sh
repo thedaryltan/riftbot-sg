@@ -217,7 +217,7 @@ start_and_wait() {
   docker_run compose up -d --build
 
   say "Waiting for the bot to become healthy (up to $((HEALTH_TIMEOUT_SECONDS / 60)) minutes)..."
-  local cid status="" waited=0 ok=0
+  local cid status="" waited=0 ok=0 logs=""
   while ((waited <= HEALTH_TIMEOUT_SECONDS)); do
     cid=$(docker_run compose ps -q riftbot 2>/dev/null | head -n1 || true)
     if [[ -n $cid ]]; then
@@ -226,7 +226,11 @@ start_and_wait() {
       if [[ $status == unhealthy ]]; then break; fi
       # Docker's first healthcheck only runs after its 5 minute interval, so also accept a
       # running container whose log shows the bot has connected to Telegram.
-      if [[ $status == starting ]] && docker_run compose logs --tail 50 riftbot 2>/dev/null | grep -q '"bot started"'; then ok=1; break; fi
+      # Capture first: `grep -q` exiting early would SIGPIPE docker and fail the pipeline under pipefail.
+      if [[ $status == starting ]]; then
+        logs=$(docker_run compose logs --tail 50 riftbot 2>/dev/null || true)
+        if [[ $logs == *'"bot started"'* ]]; then ok=1; break; fi
+      fi
     fi
     ((HEALTH_POLL_SECONDS > 0)) && sleep "$HEALTH_POLL_SECONDS"
     waited=$((waited + (HEALTH_POLL_SECONDS > 0 ? HEALTH_POLL_SECONDS : 60)))

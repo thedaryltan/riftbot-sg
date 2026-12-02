@@ -200,7 +200,13 @@ sudo cp data/backups/riftbot-20261202.db data/riftbot.db
 docker compose up -d
 ```
 
-**Rotate the bot token or an API key.** If a token leaked, send `/revoke` to @BotFather to get a new one. Then re-run the setup and paste the new value; everything else keeps its current value (press Enter):
+**Rotate the bot token or an API key.** If a token leaked, send this to @BotFather to get a new one:
+
+```
+/revoke
+```
+
+Then re-run the setup and paste the new value; everything else keeps its current value (press Enter):
 
 ```bash
 ./scripts/setup.sh
@@ -212,16 +218,28 @@ docker compose up -d
 docker compose up -d
 ```
 
-**Move to a new host.** Stop the bot on the old host first (two bots polling with one token fight each other):
+**Move to a new host.** First deploy to the new host from your laptop, so the code is cloned there. At the prompts you can enter any values; they are replaced in the last step:
+
+```bash
+./scripts/deploy-remote.sh pi@new-host
+```
+
+Next, stop the bot on the new host, and on the old host too (two bots polling with one token fight each other):
 
 ```bash
 docker compose down
 ```
 
-Copy `.env` and the `data/` folder to the same place on the new host, for example with `scp -r`. Then run the deploy script for the new host, and press Enter at each prompt to keep the copied values:
+Copy `.env` and the `data/` folder from the old host into `~/riftbot-sg` on the new one. For example, from the old host:
 
 ```bash
-./scripts/deploy-remote.sh pi@new-host
+scp -r .env data pi@new-host:riftbot-sg/
+```
+
+Finally, on the new host, run setup again and press Enter at each prompt to keep the copied values. It starts the bot:
+
+```bash
+./scripts/setup.sh
 ```
 
 ## Troubleshooting
@@ -244,7 +262,11 @@ Copy `.env` and the `data/` folder to the same place on the new host, for exampl
 ./scripts/update.sh
 ```
 
-If you have the new hash yourself, the admin can set it from Telegram with `/sethash <operation> <64-character hash>`.
+If you have the new hash yourself, the admin can set it from Telegram by sending this to the bot:
+
+```
+/sethash <operation> <64-character hash>
+```
 
 **Healthcheck emails ("bot is down").** The bot pings healthchecks.io after each successful refresh (every 15 minutes), and Docker marks the container unhealthy if the last success is over 45 minutes old. Check:
 
@@ -258,7 +280,12 @@ docker compose ps
 
 If the host was off or offline, it recovers on its own once it's back. If the logs show repeated Riot errors, see the item above.
 
-**The setup says the bot did not become healthy.** The logs it prints at the end show why. The usual causes are a wrong token, no internet from the host, or a failed image build (run `docker compose build` to see the error).
+**The setup says the bot did not become healthy.** The logs it prints at the end show why. The usual causes are a wrong token, no internet from the host, or a failed image build (to see the build error, run this):
+
+```bash
+docker compose build
+```
+
 
 **Disk full.** Database backups and Docker images are the usual culprits. Remove old images:
 
@@ -278,6 +305,10 @@ df -h
 
 Backups are capped at 7 files. Container logs are capped at 3 files of 10 MB each.
 
-**`permission denied` running `docker`.** You were just added to the `docker` group; log out and back in. Until then, `sudo docker ...` works, and the scripts do this automatically.
+**`permission denied` running `docker`.** You were just added to the `docker` group; log out and back in. Until then, put `sudo` in front of the command, as in the example below. The scripts do this automatically.
+
+```bash
+sudo docker compose ps
+```
 
 **Starting over.** To remove the bot but keep your data, run `docker compose down`. To wipe everything, also delete the `data/` folder. This removes all users and watches.
