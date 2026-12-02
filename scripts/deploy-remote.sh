@@ -48,12 +48,14 @@ fi
 read -r -d '' remote_script <<'REMOTE' || true
 set -euo pipefail
 repo=$1 branch=$2 dir="$HOME/riftbot-sg"
+SUDO=""
+[ "$(id -u)" -eq 0 ] || SUDO="sudo"
 if ! command -v git >/dev/null 2>&1; then
   echo "Installing git..."
   if command -v apt-get >/dev/null 2>&1; then
-    sudo apt-get update && sudo apt-get install -y git
+    $SUDO apt-get update && $SUDO apt-get install -y git
   elif command -v dnf >/dev/null 2>&1; then
-    sudo dnf install -y git
+    $SUDO dnf install -y git
   else
     echo "Cannot install git here: no apt-get or dnf found." >&2
     exit 1
