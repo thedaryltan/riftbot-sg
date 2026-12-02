@@ -68,7 +68,7 @@ describe('find panel', () => {
     await t.send(t.cb(1, 'r:0'));
     let p = last(t.calls);
     expect(buttons(p.reply_markup).filter((b) => b.callback_data?.startsWith('e:'))).toHaveLength(5);
-    expect(btn(p, '▶')).toBeUndefined(); // 5 results fit one page
+    expect(btn(p, 'Next ▶')).toBeUndefined(); // 5 results fit one page
     expect(getUi(t.ctx.db, 1).lastQuery).toMatchObject({ reg: 'open' });
     await t.send(t.cb(1, 'r:1'));
     p = last(t.calls);
@@ -76,7 +76,7 @@ describe('find panel', () => {
     expect(getUi(t.ctx.db, 1).page).toBe(0); // clamped: 5 results fit one page
     await t.send(t.cb(1, 'fs:rg:any'));
     await t.send(t.cb(1, 'r:0'));
-    expect(btn(last(t.calls), '▶')!.callback_data).toBe('r:1');
+    expect(btn(last(t.calls), 'Next ▶')!.callback_data).toBe('r:1');
     await t.send(t.cb(1, 'r:1'));
     p = last(t.calls);
     expect(buttons(p.reply_markup).filter((b) => b.callback_data?.startsWith('e:')).map((b) => b.callback_data)).toEqual(['e:f', 'e:g']);
@@ -237,13 +237,16 @@ describe('find panel', () => {
     expect(s.text).not.toContain('<b>&');
   });
 
-  test('result labels fit 64 chars and all callback data ≤ 64 bytes', () => {
-    const ev = mkEvent('117670305495672479', { name: 'N'.repeat(200), registered: 12, capacity: 16 });
-    const s = renderResults([ev, mkEvent('x', { name: 'Short' })], 0, 2, NOW);
+  test('results list full details in the text with short numbered buttons; callback data ≤ 64 bytes', () => {
+    const ev = mkEvent('117670305495672479', { name: 'N'.repeat(200), registered: 12, capacity: 16, storeName: 'Abyss <Co>' });
+    const s = renderResults([ev, mkEvent('x', { name: 'Short' })], 1, 7, NOW);
     const evBtns = buttons(s.keyboard).filter((b) => b.callback_data?.startsWith('e:'));
-    for (const b of evBtns) expect([...b.text].length).toBeLessThanOrEqual(64);
-    expect(evBtns[0]!.text.endsWith(' · 12/16')).toBe(true);
-    expect(evBtns[1]!.text).toBe('Fri 4 Dec 8:00am · Short · 3/16');
+    expect(evBtns.map((b) => b.text)).toEqual(['6', '7']); // numbers continue across pages
+    expect(s.text).toContain('<b>6. Fri 4 Dec 8:00am</b>');
+    expect(s.text).toContain('🏪 Abyss &lt;Co&gt;');
+    expect(s.text).toContain('👥 12/16');
+    expect(s.text).toContain('7. Fri 4 Dec 8:00am</b>\nShort');
+    expect(s.text.length).toBeLessThanOrEqual(4096);
     const panel = renderFindPanel({ ...DEFAULT_FILTERS, playerId: '019ffd01-5760-75a4-8ddb-bb3705490b5b' }, 1, null, { player: 'x'.repeat(100) });
     for (const b of [...buttons(s.keyboard), ...buttons(panel.keyboard)]) {
       if (b.callback_data) expect(Buffer.byteLength(b.callback_data)).toBeLessThanOrEqual(64);

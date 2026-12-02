@@ -2,7 +2,7 @@ import { InlineKeyboard } from 'grammy';
 import { encodeCb } from '../callbacks.js';
 import { backHomeRow, clip, esc, showScreen, type Screen } from '../ui.js';
 import type { Router } from '../router.js';
-import { eventButtonLabel, playerName } from './results.js';
+import { addNumberButtons, eventListText, playerName } from './results.js';
 import { showPanel } from './find.js';
 import * as eventsRepo from '../../db/repos/events.js';
 import { registrantsFor } from '../../db/repos/players.js';
@@ -11,7 +11,7 @@ import { getPlayer, playerEvents, type Ctx, type PlayerEvent, type PlayerInfo } 
 import type { Registrant } from '../../domain/types.js';
 
 export const PLAYERS_PER_PAGE = 20;
-const MAX_EVENTS = 30;
+const MAX_EVENTS = 10;
 
 /** Registered A–Z (case-insensitive), then waitlisted by position. */
 export function sortRegistrants(regs: Registrant[]): Registrant[] {
@@ -46,13 +46,16 @@ export function renderPlayers(regs: Registrant[], page: number, eventId: string,
 
 export function renderPlayerEvents(player: PlayerInfo, rows: PlayerEvent[]): Screen {
   const kb = new InlineKeyboard();
-  for (const r of rows.slice(0, MAX_EVENTS)) {
-    const status = r.status === 'WAITLISTED' ? ` · waitlisted #${r.waitlistPosition ?? '?'}` : ' · registered';
-    kb.text(eventButtonLabel(r.event, status), encodeCb('e', r.event.id)).row();
-  }
+  const shown = rows.slice(0, MAX_EVENTS);
+  const status = new Map(shown.map((r) => [r.event.id,
+    r.status === 'WAITLISTED' ? ` · ⏳ waitlisted #${r.waitlistPosition ?? '?'}` : ' · ✅ registered']));
+  addNumberButtons(kb, shown.map((r) => r.event), 1);
   kb.text('🔎 Use as search filter', encodeCb('pl', player.playerId, 'f')).row();
   for (const b of backHomeRow()) kb.text(b.text, b.callback_data);
-  const body = rows.length ? `${rows.length} upcoming event${rows.length === 1 ? '' : 's'}:` : 'No upcoming events.';
+  const count = `${rows.length} upcoming event${rows.length === 1 ? '' : 's'}${rows.length > MAX_EVENTS ? ` (showing the next ${MAX_EVENTS})` : ''}`;
+  const body = rows.length
+    ? `${count}\n\n${eventListText(shown.map((r) => r.event), 1, (e) => status.get(e.id) ?? '')}\n\nTap a number to open the event.`
+    : 'No upcoming events.';
   return { text: `👤 <b>${esc(playerName(player))}</b>\n${body}`, keyboard: kb.row(), parseMode: 'HTML' };
 }
 

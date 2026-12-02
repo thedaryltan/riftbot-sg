@@ -5,7 +5,7 @@ import { backHomeRow, clip, esc, showScreen, type Screen } from '../ui.js';
 import type { Router } from '../router.js';
 import { dayReminderText, type AlertRenderer, type RenderOpts, type Send } from '../../jobs/notifier.js';
 import type { Alert, RiftEvent } from '../../domain/types.js';
-import { eventTime } from './results.js';
+import { addNumberButtons, eventListText, eventTime } from './results.js';
 import { formatSgt } from '../../time.js';
 import { log } from '../../log.js';
 import { kvGet, kvSet } from '../../db/repos/kv.js';
@@ -80,15 +80,16 @@ export function renderBatchList(events: RiftEvent[], key: string, page: number, 
   const pages = Math.max(1, Math.ceil(events.length / BATCH_PAGE));
   const p = Math.min(Math.max(page, 0), pages - 1);
   const kb = new InlineKeyboard();
-  for (const e of events.slice(p * BATCH_PAGE, (p + 1) * BATCH_PAGE)) {
-    kb.text(clip(`${eventTime(e.startsAt)} · ${e.name || '(unnamed)'} · ${e.registered}/${e.capacity}`, 64), encodeCb('e', e.id)).row();
-  }
-  if (p > 0) kb.text('◀', encodeCb('nb', key, p - 1));
-  if (p < pages - 1) kb.text('▶', encodeCb('nb', key, p + 1));
+  const slice = events.slice(p * BATCH_PAGE, (p + 1) * BATCH_PAGE);
+  const start = p * BATCH_PAGE + 1;
+  addNumberButtons(kb, slice, start);
+  if (p > 0) kb.text('◀ Prev', encodeCb('nb', key, p - 1));
+  if (p < pages - 1) kb.text('Next ▶', encodeCb('nb', key, p + 1));
   if (pages > 1) kb.row();
   for (const b of backHomeRow()) kb.text(b.text, b.callback_data);
   return {
-    text: `🆕 <b>New events for “${esc(clip(watchName, 60))}”</b> · ${events.length} event${events.length === 1 ? '' : 's'} · page ${p + 1}/${pages}`,
+    text: `🆕 <b>New events for “${esc(clip(watchName, 60))}”</b> · ${events.length} event${events.length === 1 ? '' : 's'} · page ${p + 1}/${pages}`
+      + (slice.length ? `\n\n${eventListText(slice, start)}\n\nTap a number to open the event.` : ''),
     keyboard: kb.row(),
     parseMode: 'HTML',
   };

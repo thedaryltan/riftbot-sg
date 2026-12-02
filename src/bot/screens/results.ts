@@ -7,9 +7,9 @@ import { kvGet } from '../../db/repos/kv.js';
 import { getUi, setUi } from '../../db/repos/uiState.js';
 import { searchEvents, type Ctx } from '../../services/events.js';
 import type { RiftEvent } from '../../domain/types.js';
+import { badges } from '../../domain/filters.js';
 
 export const RESULTS_PER_PAGE = 5;
-const MAX_LABEL = 64;
 
 const CODE_LABELS: Record<string, string> = {
   SUMMONER_SKIRMISH: 'Skirmish', NEXUS_NIGHT: 'Nexus Night', PRE_RIFT: 'Pre-Rift', NEXUS_CUP: 'Nexus Cup',
@@ -48,27 +48,57 @@ export function eventTime(iso: string): string {
   return formatSgt(iso, 'ccc d LLL h:mma').replace(/[AP]M$/, (m) => m.toLowerCase());
 }
 
-/** `Sat 19 Dec 2:00pm · NAME · 12/16<suffix>`, with the name cut so the label fits 64 chars. */
-export function eventButtonLabel(e: RiftEvent, suffix = ''): string {
-  const head = `${eventTime(e.startsAt)} · `;
-  const tail = ` · ${e.registered}/${e.capacity}${suffix}`;
-  const room = MAX_LABEL - [...head].length - [...tail].length;
-  return clip(`${head}${clip(e.name || '(unnamed)', Math.max(1, room))}${tail}`, MAX_LABEL);
+/** One plain-text line for an event (no HTML), numbered `n`: `1. Sat 19 Dec 2:00pm · NAME · STORE · 12/16`. */
+export function eventPlainLine(e: RiftEvent, n: number): string {
+  return `${n}. ${eventTime(e.startsAt)} · ${clip(e.name || '(unnamed)', 80)} · ${clip(e.storeName || '?', 40)} · ${e.registered}/${e.capacity}`;
+}
+
+/** Multi-line HTML block for one event in a list, numbered `n`. `extra` is appended to the counts line (already escaped). */
+export function eventBlock(e: RiftEvent, n: number, extra = ''): string {
+  const kind = [codeLabel(e.type), e.format ? codeLabel(e.format) : '', e.playerFormat === 'TWO_V_TWO' ? '2v2' : '']
+    .filter(Boolean).join(' · ');
+  const wait = e.waitlisted > 0 ? ` (+${e.waitlisted} waitlisted)` : '';
+  return [
+    `<b>${n}. ${esc(eventTime(e.startsAt))}</b>`,
+    esc(clip(e.name || '(unnamed)', 120)),
+    `🏪 ${esc(clip(e.storeName || 'Unknown store', 60))}`,
+    `🏷 ${esc(kind)} · ${esc(feeLabel(e))}`,
+    `👥 ${e.registered}/${e.capacity}${wait} · ${badges(e)}${extra}`,
+  ].join('\n');
+}
+
+/** The list text: one block per event, numbered from `start` (1-based). */
+export function eventListText(events: RiftEvent[], start: number, extra: (e: RiftEvent) => string = () => ''): string {
+  return events.map((e, i) => eventBlock(e, start + i, extra(e))).join('\n\n');
+}
+
+/** Short numbered buttons (up to 5 per row) that open each event; numbers match `eventListText`. */
+export function addNumberButtons(
+  kb: InlineKeyboard, events: RiftEvent[], start: number,
+  data: (e: RiftEvent) => string = (e) => encodeCb('e', e.id), prefix = '',
+): void {
+  events.forEach((e, i) => {
+    kb.text(`${prefix}${start + i}`, data(e));
+    if ((i + 1) % 5 === 0) kb.row();
+  });
+  if (events.length % 5 !== 0) kb.row();
 }
 
 /** `events` is the page's slice; `total` is the full result count. */
 export function renderResults(events: RiftEvent[], page: number, total: number, asOf: string | null): Screen {
   const pages = Math.max(1, Math.ceil(total / RESULTS_PER_PAGE));
+  const start = page * RESULTS_PER_PAGE + 1;
   const kb = new InlineKeyboard();
-  for (const e of events) kb.text(eventButtonLabel(e), encodeCb('e', e.id)).row();
-  if (page > 0) kb.text('◀', encodeCb('r', page - 1));
-  if (page < pages - 1) kb.text('▶', encodeCb('r', page + 1));
+  addNumberButtons(kb, events, start);
+  if (page > 0) kb.text('◀ Prev', encodeCb('r', page - 1));
+  if (page < pages - 1) kb.text('Next ▶', encodeCb('r', page + 1));
   if (page > 0 || page < pages - 1) kb.row();
   for (const b of backHomeRow(encodeCb('fs', 'p'))) kb.text(b.text, b.callback_data);
   const head = total === 0
     ? 'No events match these filters. Try loosening them.'
     : `🔎 <b>${total} result${total === 1 ? '' : 's'}</b> · page ${page + 1}/${pages}`;
-  return { text: `${head}\n<i>${esc(asOfLine(asOf))}</i>`, keyboard: kb.row(), parseMode: 'HTML' };
+  const body = events.length ? `\n\n${eventListText(events, start)}\n\nTap a number to open the event.` : '';
+  return { text: `${head}\n<i>${esc(asOfLine(asOf))}</i>${body}`, keyboard: kb.row(), parseMode: 'HTML' };
 }
 
 export function registerResultsScreens(router: Router, ctx: Ctx): void {
