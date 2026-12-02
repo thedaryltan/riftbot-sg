@@ -78,8 +78,30 @@ extensions = {"persistedQuery":{"version":1,"sha256Hash":"<hash>"}}
 - A 40 km radius around Singapore also returns Johor stores (Johor Bahru, Iskandar Puteri, Skudai, Masai…). The search is limited to Singapore by default (§6.3).
 - Public event page: `https://playriftbound.com/en-US/events/<tournament.id>` (verified).
 
-### 5.2 Event detail query
-The persisted-query manifest also lists `GetCompeteTournamentForRiftboundPlayer`. Its query body includes `description`, `registrationStartAt`, `registrationEndAt`, `registrationPolicy`, `status` and `registrantCounts`. **Not yet called live.** The builder confirms its variables (expected `{id}`) and response early in implementation. If it can't be used, registration-open alerts and descriptions are dropped from v1 and the rest is unaffected.
+### 5.2 Event detail query (verified live 2026-12-02)
+Operation `GetCompeteTournamentForRiftboundPlayer`, hash `420b49ecac6d8601e2059ad31f599d4854938e70e69938e47293c22dc0ea0843`, same GET/headers as search.
+
+```json
+variables = {"tournamentId":"<tournament.id>","includeAdminFields":false}
+```
+
+Returns `data.competeTournaments[0]`, one event per request. Useful fields:
+- `description` (free text, often has prices, prizes, and external sign-up links)
+- `registrationPolicy`: `OPEN` | `CLOSED`
+- `status` (e.g. `UNSTARTED`)
+- `registrantCounts` (live)
+- `config.matchFormat` (BO1/BO3), `config.structure` (SWISS, SWISS_PLUS_SINGLE_ELIM…), `config.roundCount`
+- `config.waitlistCapacity`, `config.waitlistPromotionPolicy` (AUTOMATIC…)
+- `config.deckSubmissionPolicy`, `config.deckSubmissionDueAt`
+- `endsAt`, `updatedAt`
+- `tournamentLocation` (adds `countryCode`, `postalCode`, `googlePlaceId`)
+- `tournamentProgram.programName`
+
+Findings from a 77-event sample across all types:
+- `registrationPolicy`: 60 OPEN, 17 CLOSED. CLOSED appears on Skirmish, Pre-Rift, Nexus Cup, Challenge Series and Learn to Play. Some stores keep registration closed and take sign-ups externally, e.g. a Google Form in the description.
+- **`registrationStartAt` / `registrationEndAt` were null on all 77.** Stores in this area don't set them, so "registration opens" is detected as a CLOSED→OPEN policy change instead (§6.7).
+- Currency is per event: mostly SGD, plus MYR (Johor), IDR (Batam falls inside the 40 km circle), and occasional USD on Singapore stores that set it up wrong. Display the currency as given. The Area filter (§6.3) excludes Indonesia and Johor by default via `countryCode`/address.
+- **Privacy:** the response also includes `tournamentRegistrants` with player display names and tag lines. **The bot must never store, log or display these.** Map only the fields above.
 
 ### 5.3 Persisted-query hash discovery
 The hash for each operation changes when Riot redeploys, but old hashes keep working for a while: the riftfound hash from 2026-09-15 still worked on 2026-12-02. Recovery:
@@ -93,7 +115,7 @@ The hash for each operation changes when Riot redeploys, but old hashes keep wor
 ### 5.4 Politeness
 - Every request to Riot goes through one shared rate limiter: at least 1 s between requests, globally.
 - Back off on 429/5xx (exponential, honour `Retry-After`).
-- Expected load is about 1,500–2,000 requests a day (§7).
+- Expected load is about 3,000–4,000 requests a day (§7): ~1,350 for sweeps, ~1,200 for detail refreshes of near-term events, ~1,000 for daily refreshes, plus watch checks. That's well under one request every 20 seconds on average.
 
 ## 6. Features
 
@@ -123,7 +145,7 @@ Type:     [Skirmish ✓] [Nexus Night] [more…]
 Format:   [Constructed ✓] [Sealed] [Draft] [Any]
 Players:  [1v1] [2v2] [Any ✓]
 When:     [Today] [This weekend ✓] [7 days] [14 days] [Pick dates]
-Status:   [Open ✓] [Full] [Waitlist] [Any]
+Status:   [Open ✓] [Full] [Waitlist] [Reg. closed] [Any]
 Size:     [< 8 registered ✓] [< 16] [≥ N spots left…] [Any]
 Fee:      [Free] [≤ SGD 15] [Any ✓]
 Stores:   [All ✓] [My stores]
@@ -133,24 +155,26 @@ Area:     [Singapore ✓] [+ Johor]
 ```
 
 - Filter definitions:
-  - **open**: registered < capacity.
+  - **open**: registrationPolicy is OPEN (or unknown) and registered < capacity.
+  - **registration closed**: registrationPolicy is CLOSED (shown as 🔒, with a hint to check the description for how to join).
   - **full**: registered ≥ capacity.
   - **waitlist**: waitlistCapacity > 0, or waitlisted count > 0.
   - **registered**: the REGISTERED count.
   - **spots left**: capacity − registered.
   - **Text search**: case-insensitive substring match on event name, store name and address.
-  - **Area**: Singapore means the city/address matches Singapore/Singapura, or the coordinates fall inside a Singapore bounding box. Johor adds the rest.
+  - **Area**: Singapore means `countryCode` is SG (from detail). Before details are fetched, fall back to the city/address matching Singapore/Singapura or the coordinates falling inside a Singapore bounding box. "+ Johor" adds MY events. Indonesian (Batam) events are excluded in v1.
 - Each user's last-used filters are remembered and shown when they next open the panel. Settings defaults apply only if the user has never searched.
 - Results: 5 per page, sorted by start time, with ◀ ▶ buttons. Each result is one button labelled roughly `Sat 19 Dec 2:00pm · ABYSS SKIRMISH 2 · 12/16`. Tapping it opens the detail screen.
 - Searches run against the local DB, not live against Riot, so they're instant. The panel footer shows "Data as of HH:MM".
 
 ### 6.4 Event detail
-Name, type, format, 1v1/2v2, date/time (SGT), store and address, fee, `registered/capacity`, waitlisted count, registration open/close times (when known), and description (when known, truncated).
+Name, type, format, 1v1/2v2, BO1/BO3 and structure, date/time (SGT), store and address, fee, `registered/capacity`, waitlisted count and waitlist capacity, registration open/closed, deck-list requirement, and description (when known, truncated to fit Telegram).
 
 Buttons:
 - `🌐 Open on playriftbound ↗` (URL button).
 - `✅ I'm registered` / `✖ Unmark`.
 - `🔔 Alert me if a spot opens` (only when the event is full).
+- `🔔 Alert me when registration opens` (only when registrationPolicy is CLOSED).
 - `⭐ Favourite store`.
 - `🔔 Watch this store`.
 - `📍 Map` (opens the address in a maps link).
@@ -174,7 +198,7 @@ Watch types:
 
 1. **New-event watch:** a saved filter set. It fires when an event that matches the filter first appears in a sweep. A store watch is a new-event watch with the store filter set, and the store and detail screens create it pre-filled. The user can name the watch; otherwise it gets an automatic summary, e.g. "Skirmish · Abyss · open".
 2. **Spot watch:** on one full event. It fires when registered < capacity, then stays armed. If the event fills and then frees up again, it fires again, at most once per 30 min. It ends automatically when the event starts, or when the user marks themselves registered.
-3. **Registration-opens alert:** a one-off button on the detail screen when `registrationStartAt` is in the future. It fires at that time. A new-event watch can also include "remind me when registration opens" as an option.
+3. **Registration-opens watch:** on one event whose registrationPolicy is CLOSED. It fires once when a check sees it OPEN, then ends. Riot's `registrationStartAt` is never filled in by these stores (§5.2), so this has to be detected by polling, not scheduled. If `registrationStartAt` is ever present, also show it on the detail screen.
 
 Rules:
 - **My watches** lists all watches with ⏸ pause / ▶ resume and 🗑 delete. There's a limit of 25 active watches per user.
@@ -196,7 +220,7 @@ Rules:
 - Search results from the assistant are shown as the normal result buttons, so the user can tap into event detail.
 - Context: the system prompt covers today's date/time in SGT, the user's favourites, and the filter vocabulary. A short rolling history (last ~10 turns, reset after 30 min idle) lets follow-ups like "only the open ones" work.
 - **Limit:** 20 assistant messages per user per SGT day. This is configurable, and the admin is exempt. When a user hits it: "You've used today's 20 assistant messages — the buttons still work 🙂".
-- **Model:** `claude-opus-5-5` (the current default). Effort `low`, since this is short chat with tool calls. Server-side refusal fallback is enabled (`fallbacks: "default"`). Cost is bounded by the daily limit. The admin can switch to a cheaper model via config (e.g. `claude-haiku-5-5`) if cost becomes a concern.
+- **Model:** `claude-haiku-5-5` (user's choice, for cost). Configurable via `AI_MODEL` so the admin can switch, e.g. to `claude-opus-5-5`. Effort `low`, configurable via `AI_EFFORT`. If the configured model supports server-side refusal fallback, enable it (`fallbacks: "default"`). Haiku 5.5 has no server-side fallback, so a refusal shows "I can't help with that — try the menu". Cost is bounded by the daily limit.
 - Why the Messages API and not Managed Agents: every tool reads or writes the bot's local SQLite on the Pi, so tool execution has to happen in our process anyway. A hosted agent sandbox adds per-session cost and moving parts without benefit here.
 - If the Anthropic API key is missing or the API fails, the bot replies "The assistant is unavailable right now — use the menu" and shows Home.
 
@@ -217,9 +241,9 @@ Repeats of the same issue are sent at most once per hour, followed by a "recover
 | Job | When | Riot requests | Purpose |
 |---|---|---|---|
 | Full sweep | every 15 min | ~14 | Upsert all events and stores. Detect new, changed and missing events. Fire new-event watches and change alerts. |
-| Detail fetch | after each sweep | 1 per *new* event; daily re-check for events within 14 days | Description and registration times. On first run it backfills ~1,400 events at 1 req/s (~25 min) in the background, starting with the nearest events. |
-| Spot check | every 2 min | 1 per *distinct* watched full event | Fast spot-opened alerts. Uses the detail query, falling back to the sweep if the detail query is unavailable. |
-| Time-based | every 1 min | 0 | Reminders and registration-opens alerts from stored times. |
+| Detail fetch | after each sweep | 1 per *new* event, then refresh: events in the next 7 days every 6 h, others daily | Description, registrationPolicy, countryCode, match format. On first run it backfills ~1,400 events at 1 req/s (~25 min) in the background, starting with the nearest events. Search results show "registration status as of …" when the data is stale. |
+| Watch check | every 2 min | 1 per *distinct* event under a spot or registration-opens watch | Fast spot-opened and registration-opened alerts via the detail query. |
+| Time-based | every 1 min | 0 | Reminders for registered events. |
 | Cleanup | daily | 0 | Drop events more than 1 day past, expired invites, ended watches. Back up the DB. |
 
 All jobs share the global Riot rate limiter. If a sweep overruns, the next one is skipped rather than run alongside it. Intervals are config values.
@@ -255,7 +279,8 @@ src/
 
 ## 10. Testing
 - Unit tests for the domain logic: filter matching, open/full/size definitions, new-event diffing and baselines, spot re-arm and throttle, alert de-duplication, quiet hours, reminder scheduling, SGT date handling.
-- Riot client tests against recorded fixtures: search page, detail, the error shape for an unknown hash, and a manifest chunk.
+- Riot client tests against recorded fixtures: search page, detail, the error shape for an unknown hash, and a manifest chunk. Fixtures must be scrubbed of `tournamentRegistrants` player data.
+- A test that the detail mapper drops registrant and participant data.
 - Hash discovery tested on fixture HTML/JS: the manifest is found through a nested chunk reference.
 - AI tools: unit-test that write tools produce pending actions and do nothing until confirmed.
 - A manual smoke test against the live API plus a test bot token before deploying.
@@ -268,7 +293,7 @@ src/
 
 ## 12. Decisions and who made them
 
-**User's decisions:** Telegram, private chats only; small invite-only group, onboarded manually; button-first UI; per-user favourites, watches and reminders; the Riot API as the only source (UVS out); hash re-discovery is acceptable; TypeScript; Raspberry Pi 5 hosting; Singapore by default, other regions on the roadmap; registration-opens alerts; reminders for registered events with day-before and/or 2-hours-before chosen per user; AI assistant with confirm-before-change; 20 AI messages per user per day; admin alerted on fetch failure.
+**User's decisions:** Telegram, private chats only; small invite-only group, onboarded manually; button-first UI; per-user favourites, watches and reminders; the Riot API as the only source (UVS out); hash re-discovery is acceptable; TypeScript; Raspberry Pi 5 hosting; Singapore by default, other regions on the roadmap; registration-opens alerts (via OPEN/CLOSED policy changes, since Riot's start times are unused here); reminders for registered events with day-before and/or 2-hours-before chosen per user; AI assistant with confirm-before-change; 20 AI messages per user per day; model Claude Haiku 5.5, switchable in config; admin alerted on fetch failure.
 
 **My calls, open to correction:**
 - Invite deep links.
@@ -282,7 +307,7 @@ src/
 - The 8 pm day-before reminder time.
 - The 40 km radius with a Singapore/Johor area filter.
 - Remembering last-used filters.
-- The AI model and effort.
+- AI effort setting.
 - A healthchecks.io dead-man's switch.
 - Docker on the Pi.
 
@@ -290,4 +315,4 @@ src/
 - Exact button layouts and copy, emoji, and pagination sizes within the spirit of §6.
 - Whether to use grammY menu/conversation plugins or hand-rolled callback routing.
 - The SQLite schema details and migration tool.
-- Confirming the detail query's variables and response (§5.2) as the first implementation step.
+- The details-backfill order and the refresh cadence within the request budget in §5.4.
