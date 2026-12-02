@@ -611,7 +611,7 @@ Mock the Anthropic client by injecting a `createRunner` dependency into `runAssi
 ### Task 15: Setup and deploy scripts, deployment guide, branding brief
 
 **Files:**
-- Create: `scripts/lib/env.sh`, `scripts/setup.sh`, `scripts/deploy-remote.sh`, `scripts/update.sh`, `scripts/backup-now.sh`, `scripts/logs.sh`, `docs/deployment.md`, `assets/branding/PROMPT.md`, `assets/branding/.gitkeep`; modify `README.md`
+- Create: `scripts/lib/env.sh`, `scripts/setup.sh`, `scripts/deploy-remote.sh`, `scripts/update.sh`, `scripts/backup-now.sh`, `scripts/logs.sh`, `docs/deployment.md`, `assets/branding/PROMPT.md` (the PNGs in `assets/branding/` already exist); modify `README.md`
 - Test: `test/scripts/setup.test.ts` (vitest runs bash via `child_process`)
 
 **Interfaces:**
@@ -648,7 +648,7 @@ test('env_set handles values containing = and quotes', ...);
 - [ ] **Step 2:** Run `npx vitest run test/scripts`. Expected: FAIL.
 - [ ] **Step 3:** Implement the scripts (`chmod +x`). Run `shellcheck scripts/*.sh scripts/lib/*.sh`. Expected: no warnings. Install shellcheck via apt if it's missing.
 - [ ] **Step 4:** Run the tests. Expected: PASS.
-- [ ] **Step 5:** Write `docs/deployment.md` with the sections in spec §9.2, in this order: Before you start (BotFather: `/newbot`, `/setdescription`, `/setabouttext`, `/setcommands` with the list `find - Find events`, `myevents - My registered events`, `stores - Browse stores`, `watches - My watches`, `settings - Settings`, `help - Help`, then `/setuserpic` and `/setdescriptionpic` using `assets/branding/`); Raspberry Pi 5; AWS EC2; Other VPS; Day-2 operations; Troubleshooting. Every command is in its own fenced block. Add a short "Deploy" section to README.md: one-liners for local and remote setup, plus a link to the guide.
+- [ ] **Step 5:** README.md already exists and describes the intended product. Keep it accurate: adjust any command, flag or variable name that differs from what was built. Write `docs/deployment.md` with the sections in spec §9.2, in this order: Before you start (BotFather: `/newbot`, `/setdescription`, `/setabouttext`, `/setcommands` with the list `find - Find events`, `myevents - My registered events`, `stores - Browse stores`, `watches - My watches`, `settings - Settings`, `help - Help`, then `/setuserpic` and `/setdescriptionpic` using `assets/branding/`); Raspberry Pi 5; AWS EC2; Other VPS; Day-2 operations; Troubleshooting. Every command is in its own fenced block. The README Deployment section links to it.
 - [ ] **Step 6:** Write `assets/branding/PROMPT.md` with the text from the "Branding prompt" appendix below, verbatim, followed by the file names and sizes to save the results as.
 - [ ] **Step 7:** Manual check: on a clean Ubuntu container with Docker-in-Docker unavailable, `scripts/setup.sh --dry-run` walks through the prompts and writes `.env`. Expected: correct `.env`, no secrets printed.
 - [ ] **Step 8:** Commit `feat(deploy): interactive setup and remote deploy scripts, deployment guide, branding brief`.
