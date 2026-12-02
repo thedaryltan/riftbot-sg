@@ -1,4 +1,4 @@
-import { InlineKeyboard, type Context } from 'grammy';
+import { GrammyError, InlineKeyboard, type Context } from 'grammy';
 import { log } from '../log.js';
 import { encodeCb } from './callbacks.js';
 
@@ -29,7 +29,14 @@ export function backHomeRow(back?: string): { text: string; callback_data: strin
   ];
 }
 
-/** Edits the tapped message in place; sends a new message when not from a callback or when the edit fails. */
+const NOT_MODIFIED = /message is not modified/i;
+const NOT_EDITABLE = /message to edit not found|message can't be edited/i;
+
+/**
+ * Edits the tapped message in place; sends a new message when not from a callback or when the message can't
+ * be edited (deleted or too old). "Not modified" (a double tap) is success. Other errors are rethrown, so a
+ * rate limit or bad request does not turn into a duplicate message.
+ */
 export async function showScreen(c: BotContext, screen: Screen): Promise<void> {
   const other = { reply_markup: screen.keyboard, ...(screen.parseMode ? { parse_mode: screen.parseMode } : {}) };
   if (c.callbackQuery?.message) {
@@ -37,7 +44,10 @@ export async function showScreen(c: BotContext, screen: Screen): Promise<void> {
       await c.editMessageText(screen.text, other);
       return;
     } catch (e) {
-      log.debug({ err: (e as Error).message }, 'edit failed; sending a fresh message');
+      if (!(e instanceof GrammyError)) throw e;
+      if (NOT_MODIFIED.test(e.description)) return;
+      if (!NOT_EDITABLE.test(e.description)) throw e;
+      log.debug({ err: e.description }, 'message not editable; sending a fresh message');
     }
   }
   await c.reply(screen.text, other);

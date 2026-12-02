@@ -205,3 +205,34 @@ describe('router: stale prompt', () => {
     expect(getUi(t.ctx.db, 1).awaiting).toBe('store');
   });
 });
+
+describe('showScreen edit failures', () => {
+  const sends = (t: ReturnType<typeof makeBot>) => t.calls.filter((c) => c.method === 'sendMessage');
+
+  test('"message is not modified" counts as success: no duplicate message', async () => {
+    const t = makeBot();
+    t.fail('editMessageText', 'Bad Request: message is not modified: specified new message content and reply markup are exactly the same');
+    await t.send(t.cb(1, 'home'));
+    expect(sends(t)).toHaveLength(0);
+    expect(t.calls.some((c) => c.method === 'answerCallbackQuery' && c.payload.text === 'No longer available')).toBe(false);
+  });
+
+  test.each([
+    'Bad Request: message to edit not found',
+    "Bad Request: message can't be edited",
+  ])('falls back to a new message when the message cannot be edited (%s)', async (description) => {
+    const t = makeBot();
+    t.fail('editMessageText', description);
+    await t.send(t.cb(1, 'home'));
+    expect(sends(t)).toHaveLength(1);
+  });
+
+  test('other edit errors are not papered over with a new message', async () => {
+    const t = makeBot();
+    t.fail('editMessageText', 'Too Many Requests: retry after 5', 429);
+    await t.send(t.cb(1, 'w'));
+    // The router reports the failure (stale → Home) instead of the screen silently re-sending itself.
+    const sent = sends(t);
+    expect(sent.every((c) => !/My watches/.test(c.payload.text))).toBe(true);
+  });
+});

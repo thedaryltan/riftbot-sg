@@ -60,10 +60,10 @@ describe('access', () => {
     expect(t.calls.some((c) => c.method === 'answerCallbackQuery' && c.payload.text === 'No longer available')).toBe(true);
     expect(t.calls.some((c) => c.method === 'editMessageText')).toBe(true);
   });
-  test('edit failure falls back to a new message', async () => {
+  test('edit failure on a deleted message falls back to a new message', async () => {
     const t = makeBot();
     t.bot.api.config.use(async (prev, method, payload) => {
-      if (method === 'editMessageText') return { ok: false, error_code: 400, description: 'message is not modified' } as any;
+      if (method === 'editMessageText') return { ok: false, error_code: 400, description: 'Bad Request: message to edit not found' } as any;
       return prev(method, payload);
     });
     await t.send(t.cb(1, 'home'));

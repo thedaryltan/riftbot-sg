@@ -13,8 +13,13 @@ export function makeBot(deps: BotDeps = {}) {
     allows_users_to_create_topics: false,
   } as any;
   const calls: Call[] = [];
+  /** One-shot API failures: the next call to `method` returns this Telegram error. */
+  const failures = new Map<string, { error_code: number; description: string }>();
+  const fail = (method: string, description: string, error_code = 400) => { failures.set(method, { error_code, description }); };
   bot.api.config.use(async (_prev, method, payload) => {
     calls.push({ method, payload });
+    const f = failures.get(method);
+    if (f) { failures.delete(method); return { ok: false, ...f } as any; }
     return { ok: true, result: method === 'editMessageText' || method === 'sendMessage' ? { message_id: 1, date: 0, chat: { id: 1, type: 'private' } } : true } as any;
   });
   let uid = 1000;
@@ -33,5 +38,5 @@ export function makeBot(deps: BotDeps = {}) {
     },
   });
   const send = (u: any) => bot.handleUpdate(u);
-  return { ctx, bot, router, calls, msg, cb, send, setNow };
+  return { ctx, bot, router, calls, msg, cb, send, setNow, fail };
 }
