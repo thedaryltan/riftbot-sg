@@ -103,14 +103,14 @@ Watches are listed under **🔔 My watches**, where you can ⏸ pause or 🗑 de
 
 | Watch | Alerts you when… |
 |---|---|
-| 🆕 New events | A store or saved search gets an event it didn't have before. Several new events found together arrive as one message. |
-| 🎟 Spot opens | A full event has a free spot. It's checked about every 2 minutes. |
+| 🆕 New events | A store or saved search gets an event it didn't have before, on any upcoming date (the search's date filter isn't kept). Watches can't filter by player. Several new events found together arrive as one message. |
+| 🎟 Spot opens | A full event has a free spot. It's checked about every 2 minutes (every 30 minutes for events more than a week away). |
 | 🔓 Registration opens | A closed event switches to open. |
 
 Set **quiet hours** in ⚙️ Settings (🌙, with your own start and end times) to hold alerts overnight. They arrive together as one summary in the morning.
 
 ### Reminders
-In ⚙️ Settings, switch **Day before (8 pm)** and **2h before** on or off. Both are on by default. If an event you've marked changes time or place, or disappears from the listings, the bot tells you.
+In ⚙️ Settings, choose **Day before (8 pm)** and/or **2h before**. Both are on by default. The times are fixed: the day-before reminder goes out from 20:00 SGT the evening before (it isn't sent if you mark the event later than midnight before it), and the other 2 hours before the start. If an event you've marked changes time or place, or disappears from the listings, the bot tells you.
 
 ### The assistant
 If you type something that isn't a reply to a prompt, the assistant handles it:
@@ -163,7 +163,7 @@ flowchart LR
 |---|---|---|
 | Sweep | every 15 min | Refreshes all Singapore events, finds new, changed or removed ones, and sends new-event alerts. |
 | Details | after each sweep | Fetches descriptions, registration status and player lists. Events in the next week are refreshed every 6 h, the rest daily. |
-| Watch check | every 2 min | Re-checks only the events someone is watching for a free spot or for registration opening. |
+| Watch check | every 2 min | Re-checks only the events someone is watching for a free spot or for registration opening. Events more than 7 days away are re-checked at most every 30 min. |
 | Reminders | every 1 min | Sends reminders and held quiet-hours alerts. |
 | Cleanup | daily | Removes past events and makes a nightly database backup (7 kept). |
 
@@ -265,7 +265,7 @@ These settings live in `.env`. `setup.sh` writes the file, and `.env.example` li
 | `HEALTHCHECK_URL` | | | Pinged after each successful sweep |
 | `LOG_LEVEL` | | `info` | Log detail |
 
-Check intervals, watch limits and reminder timing also have defaults; see `.env.example`.
+Check intervals and watch limits also have defaults; see `.env.example`. Reminder times are fixed (20:00 SGT the day before and 2 hours before); each user picks which ones they get in ⚙️ Settings.
 
 ---
 
