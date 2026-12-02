@@ -28,7 +28,7 @@ It covers what the [official event portal](https://playriftbound.com/en-US/event
 
 | | Feature | Details |
 |---|---|---|
-| 🔎 | **Event search** | Filter by event type, format (Constructed/Sealed/Draft), 1v1/2v2, date, registration (open/closed), spots (has spots/full), waitlist, player count, fee, store and area. Text search covers event and store names. |
+| 🔎 | **Event search** | Filter by event type, format (Constructed/Sealed/Draft), 1v1/2v2, date, registration (open/closed), spots (has spots/full), waitlist, player count, fee, store and area. Text search covers event names, store names and addresses. |
 | 👥 | **Player lists and player search** | See who's registered or waitlisted for an event, as `name#tag`. Search for a player to see which events they've signed up for. |
 | 🏪 | **Stores** | Browse about 160 Singapore stores, star your favourites, and see each store's upcoming events. |
 | 🔔 | **Watches** | Get an alert when a store or a saved search gets a **new event**, when a full event gets a **free spot**, or when a closed event **opens registration**. |
@@ -46,7 +46,7 @@ Registering for an event still happens on playriftbound.com, which needs your Ri
 Ask the admin for an invite link (`t.me/<bot>?start=<code>`), open it, and tap **Start**. If you message the bot without an invite, you'll get *"This bot is invite-only."*
 
 ### Home menu
-Send `/start`, or anything else, to get:
+Send `/start` to get:
 
 ```
 🔎 Find events   🗓 My events
@@ -57,20 +57,28 @@ Send `/start`, or anything else, to get:
 Everything works with buttons, and screens update in place so the chat doesn't fill up. Shortcuts also work: `/find`, `/myevents`, `/stores`, `/watches`, `/settings`, `/help`.
 
 ### Finding events
-**🔎 Find events** opens a filter panel. Tap a row to change it:
+**🔎 Find events** opens a filter panel. Tap a button to step through its options (the ▸ shows it cycles):
 
 ```
-Type:     [Skirmish ✓] [Nexus Night] [more…]
-Format:   [Constructed ✓] [Sealed] [Draft] [Any]
-When:     [Today] [This weekend ✓] [7 days] [14 days] [Pick dates]
-Reg.:     [Open ✓] [Closed] [Any]
-Spots:    [Has spots ✓] [Full] [Any]
-Size:     [< 8 registered ✓] [< 16] [Any]
-Fee:      [Free] [≤ SGD 15] [Any ✓]
-Area:     [Singapore ✓] [+ Johor]
-[🔤 Text]  [👤 Player]  [♻ Reset]
-[Show 12 results →]   [💾 Save as watch]
+Type: Any ▸       Format: Any ▸
+Players: Any ▸
+Reg.: Any ▸
+When: 14 days ▸   [📅 Pick dates]
+Spots: Any ▸      Waitlist: Any
+Size: Any ▸       Fee: Any ▸
+Stores: All ▸     Area: Singapore ▸
+[🔤 Text search]  [👤 Player]
+[♻ Reset]
+[Show 12 results →]
+[💾 Save as watch]
 ```
+
+The options behind each button:
+- **Type**: Nexus Night, Summoner Skirmish, Pre-Rift, Nexus Cup, Challenge Series, Learn to Play, Open Play.
+- **Format**: Constructed, Sealed, Draft. **Players**: 1v1 or 2v2.
+- **When**: Today, This weekend, 7 days, 14 days (the default), All, or pick dates.
+- **Size**: fewer than 8 or 16 registered, or at least 2 or 4 spots left. **Fee**: Free or up to SGD 15.
+- **Stores**: all stores, or only your favourites. **Area**: Singapore, or Singapore + Johor.
 
 **Registration** and **spots** are separate filters because they mean different things:
 - 🟢 **open**: anyone can sign up on playriftbound.com.
@@ -99,10 +107,10 @@ Watches are listed under **🔔 My watches**, where you can ⏸ pause or 🗑 de
 | 🎟 Spot opens | A full event has a free spot. It's checked about every 2 minutes. |
 | 🔓 Registration opens | A closed event switches to open. |
 
-Set **quiet hours** in ⚙️ Settings to hold alerts overnight. They arrive together as one summary in the morning.
+Set **quiet hours** in ⚙️ Settings (🌙, with your own start and end times) to hold alerts overnight. They arrive together as one summary in the morning.
 
 ### Reminders
-In ⚙️ Settings, choose **day before (8 pm)**, **2 hours before**, both (the default) or none. If an event you've marked changes time or place, or disappears from the listings, the bot tells you.
+In ⚙️ Settings, switch **Day before (8 pm)** and **2h before** on or off. Both are on by default. If an event you've marked changes time or place, or disappears from the listings, the bot tells you.
 
 ### The assistant
 If you type something that isn't a reply to a prompt, the assistant handles it:
@@ -111,7 +119,7 @@ If you type something that isn't a reply to a prompt, the assistant handles it:
 > *"is rubyrose playing anything this week?"*
 > *"watch Abyss for new Nexus Nights"* → shows **✅ Confirm / ✖ Cancel**
 
-It can do everything the buttons can do. Each person gets **20 assistant messages a day**, and the buttons always work.
+It can do everything the buttons can do. Each person gets **20 assistant messages a day** by default (`AI_DAILY_LIMIT`; the admin is exempt), and the buttons always work.
 
 ### Admin
 The admin (set by `ADMIN_TELEGRAM_ID`) uses `/admin` for:
@@ -210,13 +218,15 @@ cd riftbot-sg && ./scripts/setup.sh
 ```
 
 `setup.sh` does the following:
-- installs Docker if it's missing;
+- offers to install Docker if it's missing (`--yes` accepts automatically);
 - asks for your token, admin ID and optional keys (secrets are typed hidden);
 - checks the token with Telegram;
 - writes `.env` readable only by you;
 - starts the bot and waits until it's healthy.
 
 Re-run it any time to change a setting. It keeps your existing values unless you type new ones.
+
+For automation, `./scripts/setup.sh --non-interactive` reads `TELEGRAM_BOT_TOKEN`, `ADMIN_TELEGRAM_ID` and the other variables below from the environment, and `--dry-run` writes `.env` without touching Docker.
 
 **Day to day:**
 
@@ -277,7 +287,7 @@ npm run dev
 
 - Tests use Vitest and run against recorded Riot responses, so they need no network access.
 - `scripts/record-fixtures.ts` refreshes those recordings from the live API.
-- `npm run dev` runs the bot locally with a `.env` file.
+- `npm run dev` runs the bot locally, reading settings from `.env` in the project folder.
 
 ---
 
