@@ -25,3 +25,8 @@ export function redeemInvite(db: Db, code: string, tgId: number, nowIso: string)
     return true;
   })();
 }
+
+/** Deletes unredeemed invites that have expired. */
+export function deleteExpired(db: Db, nowIso: string): number {
+  return db.prepare('DELETE FROM invites WHERE redeemed_by IS NULL AND expires_at <= ?').run(iso(nowIso)).changes;
+}

@@ -144,3 +144,16 @@ export function deletePast(db: Db, beforeIso: string): number {
     return db.prepare('DELETE FROM events WHERE starts_at < ?').run(before).changes;
   })();
 }
+
+/** Future events in a region, including those marked missing, with their missing_since. Input for diffSweep. */
+export function listFutureForDiff(db: Db, regionId: string, nowIso: string): { events: Map<string, RiftEvent>; missing: Map<string, string> } {
+  const rows = db.prepare(`SELECT ${EVENT_COLS}, e.missing_since msince FROM events e WHERE e.region_id = ? AND e.starts_at > ?`)
+    .all(regionId, iso(nowIso)) as (EventRow & { msince: string | null })[];
+  const events = new Map<string, RiftEvent>();
+  const missing = new Map<string, string>();
+  for (const r of rows) {
+    events.set(r.id, rowToEvent(r));
+    if (r.msince) missing.set(r.id, r.msince);
+  }
+  return { events, missing };
+}

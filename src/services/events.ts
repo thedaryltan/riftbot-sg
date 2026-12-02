@@ -9,6 +9,7 @@ import { matchesFilters } from '../domain/filters.js';
 import type { EventDetail, Filters, RiftEvent } from '../domain/types.js';
 
 export const REGION_ID = 'sg';
+const REFRESH_TIMEOUT_MS = 6_000;
 
 export interface Ctx { db: Db; riot: RiotClient; config: Config; now: () => string }
 
@@ -35,17 +36,24 @@ export async function getEventFresh(ctx: Ctx, id: string): Promise<FreshEvent | 
   const staleMs = ctx.config.liveDetailFreshMinutes * 60_000;
   const fetched = event.detailFetchedAt;
   if (!fetched || Date.parse(now) - Date.parse(fetched) > staleMs) {
-    try {
-      const raw = await ctx.riot.detail(id);
-      if (raw != null) {
-        const d = mapDetail(raw);
-        d.eventId = id;
-        eventsRepo.applyDetail(ctx.db, d, now);
-        event = eventsRepo.getEvent(ctx.db, id) ?? event;
+    const refresh = (async () => {
+      try {
+        const raw = await ctx.riot.detail(id);
+        if (raw != null) {
+          const d = mapDetail(raw);
+          d.eventId = id;
+          eventsRepo.applyDetail(ctx.db, d, ctx.now());
+        }
+      } catch (e) {
+        log.warn({ err: (e as Error).message, eventId: id }, 'live detail refresh failed; serving stored data');
       }
-    } catch (e) {
-      log.warn({ err: (e as Error).message, eventId: id }, 'live detail refresh failed; serving stored data');
-    }
+    })();
+    // Behind the shared rate limiter the refresh can queue; after 6 s serve stored data and let it finish.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<void>((r) => { timer = setTimeout(r, REFRESH_TIMEOUT_MS); });
+    await Promise.race([refresh, timeout]);
+    clearTimeout(timer);
+    event = eventsRepo.getEvent(ctx.db, id) ?? event;
   }
   return { event, detail: eventsRepo.getDetail(ctx.db, id), asOf: event.detailFetchedAt };
 }

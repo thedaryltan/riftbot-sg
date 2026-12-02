@@ -17,3 +17,12 @@ export function listForUser(db: Db, userId: number, nowIso: string): RiftEvent[]
 export function usersRegisteredFor(db: Db, eventId: string): number[] {
   return (db.prepare('SELECT user_id u FROM registrations WHERE event_id = ? ORDER BY user_id').all(eventId) as { u: number }[]).map(r => r.u);
 }
+/** Every registration for an event that has not started yet. */
+export function listAllUpcoming(db: Db, nowIso: string): { userId: number; event: RiftEvent }[] {
+  const rows = db.prepare(`SELECT g.user_id guser, ${EVENT_COLS} FROM registrations g JOIN events e ON e.id = g.event_id
+    WHERE e.starts_at > ? ORDER BY g.user_id, e.starts_at, e.id`).all(iso(nowIso)) as any[];
+  return rows.map(r => ({ userId: r.guser, event: rowToEvent(r) }));
+}
+export function isRegistered(db: Db, userId: number, eventId: string): boolean {
+  return !!db.prepare('SELECT 1 FROM registrations WHERE user_id = ? AND event_id = ?').get(userId, eventId);
+}

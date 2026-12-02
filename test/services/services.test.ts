@@ -131,6 +131,28 @@ describe('events', () => {
     const r = await getEventFresh(ctx, 'x');
     expect(r).toMatchObject({ detail: null, asOf: null });
   });
+  test('getEventFresh serves stored data after 6 s; the slow refresh still lands in the DB', async () => {
+    vi.useFakeTimers();
+    try {
+      seed(mkEvent(DETAIL_ID));
+      let resolve!: (v: unknown) => void;
+      detailFn.mockImplementationOnce(() => new Promise((r) => { resolve = r; }));
+      const p = getEventFresh(ctx, DETAIL_ID);
+      let done = false;
+      void p.then(() => { done = true; });
+      await vi.advanceTimersByTimeAsync(5_999);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      const r = await p;
+      expect(r).toMatchObject({ detail: null, asOf: null });
+      expect(r!.event.regPolicy).toBeNull();
+      resolve(fixture('detail-closed'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(eventsRepo.getEvent(ctx.db, DETAIL_ID)!.regPolicy).toBe('CLOSED');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   test("searchEvents with playerId returns only that player's events", async () => {
     seed(mkEvent(DETAIL_ID, { startsAt: hrs(30) }), mkEvent('b', { startsAt: hrs(24) }), mkEvent('c', { startsAt: hrs(10) }));
     await getEventFresh(ctx, DETAIL_ID);

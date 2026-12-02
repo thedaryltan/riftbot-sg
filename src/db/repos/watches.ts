@@ -1,4 +1,5 @@
 import type { Db } from '../db.js';
+import { iso } from '../db.js';
 import type { Watch, WatchKind } from '../../domain/types.js';
 
 const COLS = 'id, user_id, kind, name, filters_json, event_id, paused, created_at, last_fired_at';
@@ -42,4 +43,16 @@ export function addBaseline(db: Db, watchId: number, eventIds: string[]): void {
 }
 export function isBaseline(db: Db, watchId: number, eventId: string): boolean {
   return !!db.prepare('SELECT 1 FROM watch_baseline WHERE watch_id = ? AND event_id = ?').get(watchId, eventId);
+}
+export function deleteById(db: Db, id: number): void {
+  db.prepare('DELETE FROM watches WHERE id = ?').run(id);
+}
+/** Deletes spot/reg_open watches (paused or not) whose event has started or no longer exists. */
+export function deleteEnded(db: Db, nowIso: string): number {
+  return db.prepare(`DELETE FROM watches WHERE kind IN ('spot', 'reg_open') AND (
+      event_id IS NULL OR NOT EXISTS (SELECT 1 FROM events e WHERE e.id = watches.event_id AND e.starts_at > ?))`).run(iso(nowIso)).changes;
+}
+/** Drops baseline rows for events that no longer exist. */
+export function pruneBaseline(db: Db): number {
+  return db.prepare('DELETE FROM watch_baseline WHERE event_id NOT IN (SELECT id FROM events)').run().changes;
 }
