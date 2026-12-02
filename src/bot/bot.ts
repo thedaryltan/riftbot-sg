@@ -9,6 +9,7 @@ import { OPS, DEFAULT_HASHES } from '../riot/hashes.js';
 import { REGION_ID } from '../services/events.js';
 import { encodeCb } from './callbacks.js';
 import { createRouter, type Router } from './router.js';
+import { perChat } from './polling.js';
 import { answerCb, showScreen, type BotContext } from './ui.js';
 import { setUi } from '../db/repos/uiState.js';
 import { registerFindScreens } from './screens/find.js';
@@ -62,6 +63,9 @@ export function createBot(ctx: Ctx, deps: BotDeps = {}): { bot: Bot; router: Rou
   const bot = new Bot(ctx.config.telegramToken);
   const router = createRouter(ctx.db);
   const isAdmin = (c: BotContext) => c.from?.id === ctx.config.adminTelegramId;
+
+  // 0. per-chat ordering under the concurrent runner (src/bot/polling.ts)
+  bot.use(perChat);
 
   // 1. private chats only
   bot.use(async (c, next) => {

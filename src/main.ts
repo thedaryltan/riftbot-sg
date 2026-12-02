@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Bot } from 'grammy';
+import type { RunnerHandle } from '@grammyjs/runner';
 import { loadConfig } from './config.js';
 import { openDb } from './db/db.js';
 import { kvGet, kvSet } from './db/repos/kv.js';
@@ -8,6 +9,7 @@ import { RateLimiter } from './riot/limiter.js';
 import { RiotClient } from './riot/client.js';
 import { HashStore, makeOnHashRejected } from './riot/hashes.js';
 import { createBot } from './bot/bot.js';
+import { startPolling } from './bot/polling.js';
 import { makeSend, telegramRenderer } from './bot/screens/alerts.js';
 import { createNotifier } from './jobs/notifier.js';
 import { startScheduler, type Job } from './jobs/scheduler.js';
@@ -81,14 +83,15 @@ async function main(): Promise<void> {
     { name: 'cleanup', everyMs: MINUTE, run: () => maybeCleanup(ctx) },
   ];
   const stopScheduler = startScheduler(jobs);
+  let runner: RunnerHandle | undefined;
 
   const shutdown = async (signal: string) => {
     if (shuttingDown) return;
     shuttingDown = true;
     log.info({ signal }, 'shutting down');
     try {
+      if (runner?.isRunning()) await runner.stop(); // stops fetching; waits for updates being handled
       await stopScheduler(); // waits for in-flight jobs
-      await bot.stop();
     } catch (e) {
       log.error({ err: (e as Error).message }, 'error during shutdown');
     } finally {
@@ -99,14 +102,14 @@ async function main(): Promise<void> {
   process.on('SIGTERM', () => void shutdown('SIGTERM'));
   process.on('SIGINT', () => void shutdown('SIGINT'));
 
-  await bot.start({
-    allowed_updates: ['message', 'callback_query'],
-    onStart: (me) => log.info({ username: me.username }, 'bot started'),
-  });
+  await bot.init();
+  runner = startPolling(bot);
+  log.info({ username: bot.botInfo.username }, 'bot started');
+  await runner.task();
 }
 
 main().catch((e) => {
-  if (shuttingDown) return; // bot.start() rejects when stop() interrupts it; the shutdown handler exits
+  if (shuttingDown) return; // the shutdown handler exits
   log.fatal({ err: (e as Error).message }, 'fatal');
   process.exit(1);
 });
