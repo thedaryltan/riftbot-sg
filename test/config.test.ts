@@ -13,3 +13,16 @@ test('loadConfig treats blank optionals as unset and coerces numbers', () => {
   const c = loadConfig({ TELEGRAM_BOT_TOKEN: 't', ADMIN_TELEGRAM_ID: '42', ANTHROPIC_API_KEY: '', HEALTHCHECK_URL: '', AI_DAILY_LIMIT: '5' });
   expect(c.anthropicApiKey).toBeUndefined(); expect(c.healthcheckUrl).toBeUndefined(); expect(c.aiDailyLimit).toBe(5);
 });
+
+test('loadConfig rejects blank or non-positive admin id', () => {
+  expect(() => loadConfig({ TELEGRAM_BOT_TOKEN: 't', ADMIN_TELEGRAM_ID: '' })).toThrow();
+  expect(() => loadConfig({ TELEGRAM_BOT_TOKEN: 't', ADMIN_TELEGRAM_ID: '0' })).toThrow();
+  expect(() => loadConfig({ TELEGRAM_BOT_TOKEN: 't', ADMIN_TELEGRAM_ID: 'abc' })).toThrow();
+});
+
+test('loadConfig rejects non-numeric or non-positive intervals', () => {
+  const base = { TELEGRAM_BOT_TOKEN: 't', ADMIN_TELEGRAM_ID: '42' };
+  expect(() => loadConfig({ ...base, SWEEP_MINUTES: '0' })).toThrow();
+  expect(() => loadConfig({ ...base, SWEEP_MINUTES: 'abc' })).toThrow();
+  expect(() => loadConfig({ ...base, MAX_WATCHES: '-1' })).toThrow();
+});

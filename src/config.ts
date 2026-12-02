@@ -6,7 +6,7 @@ const num = (def: number) => z.preprocess(blankToUndefined, z.coerce.number().in
 
 const schema = z.object({
   TELEGRAM_BOT_TOKEN: z.string().min(1),
-  ADMIN_TELEGRAM_ID: z.coerce.number().int(),
+  ADMIN_TELEGRAM_ID: z.preprocess(blankToUndefined, z.coerce.number().int().positive()),
   ANTHROPIC_API_KEY: optStr,
   AI_MODEL: z.preprocess(blankToUndefined, z.string().default('claude-haiku-5-5')),
   AI_EFFORT: z.preprocess(blankToUndefined, z.string().default('low')),
