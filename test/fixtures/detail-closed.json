@@ -1,0 +1,363 @@
+{
+  "data": {
+    "__typename": "Query",
+    "competeTournaments": [
+      {
+        "__typename": "CompeteTournament",
+        "checkIn": null,
+        "config": {
+          "__typename": "RiftboundTournamentConfig",
+          "deckSubmissionDueAt": null,
+          "deckSubmissionPolicy": "NOT_ALLOWED",
+          "finalBracketStage": null,
+          "format": "CONSTRUCTED",
+          "matchFormat": "BO1",
+          "participantCapacity": 24,
+          "playerFormat": "ONE_V_ONE",
+          "roundCount": 3,
+          "secondSwissStage": null,
+          "structure": "SWISS",
+          "tournamentType": "NEXUS_NIGHT",
+          "waitlistCapacity": 0,
+          "waitlistPromotionPolicy": "AUTOMATIC"
+        },
+        "description": "Commonwealth Mana Pro Nexus Nights - 1v1 \nRegister for the event \n@ https://manapro-event.base44.app/\n\nMax 24 Players | Registration Starts 7PM | \nEntry Fee: $12\n\nBest of 1, 3 Rounds SWISS \nRewards; 0/1Win - 1 Booster Pack | 2 Wins - 2 Booster Packs |3 Wins - 4 Booster Packs + 2 Nexus Pack | \nLucky Draw: 1 Nexus Pack for every 4 players that signed for the event.\n\nBoth New and Season players are welcome to join !! Please join our Telegram group for more updates @ https://t.me/mana_pro_cmw",
+        "endsAt": "2026-12-03T11:30:00Z",
+        "entryFee": {
+          "__typename": "CompeteEntryFee",
+          "currency": "SGD",
+          "minorUnits": 1200
+        },
+        "id": "117670305495672479",
+        "name": "Nexus Night Wednesday @ Mana Pro Commonwealth",
+        "organizerId": "01a00361-06d7-7b96-819b-93f26a71b028",
+        "pricing": "PAID",
+        "registrantCounts": [
+          {
+            "__typename": "TournamentRegistrantCount",
+            "count": 16,
+            "status": "REGISTERED"
+          }
+        ],
+        "registrationEndAt": null,
+        "registrationPolicy": "CLOSED",
+        "registrationStartAt": null,
+        "stages": [],
+        "startsAt": "2026-12-02T11:30:00Z",
+        "status": "UNSTARTED",
+        "tournamentLocation": {
+          "__typename": "Location",
+          "adminArea1": null,
+          "adminArea2": null,
+          "city": "Singapore",
+          "countryCode": "SG",
+          "formattedAddress": "115A Commonwealth Dr, Singapore 149596",
+          "googlePlaceId": "ChIJb5HgmEAa2jERI9Pcb-aUt50",
+          "latitude": 1.3048136,
+          "line1": "115A Commonwealth Drive",
+          "line2": null,
+          "longitude": 103.7980353,
+          "postalCode": "149596"
+        },
+        "tournamentParticipants": [],
+        "tournamentProgram": {
+          "__typename": "TournamentProgramSummary",
+          "id": "01a0460e-6e9b-7277-9aca-a326fcf07ebb",
+          "programName": "Nexus Nights"
+        },
+        "tournamentRegistrants": [
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T06:36:09.160728Z",
+            "checkedIn": false,
+            "id": "01a23577-bc48-70e4-84fb-35da7faad82e",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "KennonDzNz",
+              "id": "01a13419-5ff7-70bc-8398-8dcc919d4088",
+              "tagLine": "6769"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a13419-6022-771a-b8aa-219e231529ef"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T06:36:28.368917Z",
+            "checkedIn": false,
+            "id": "01a23578-0751-7ca8-aa69-8e56e1db509a",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "AceSaa",
+              "id": "01a0a443-3c24-7430-badf-addd7bcd0522",
+              "tagLine": "9886"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0a443-3e6d-76ca-ad43-a37af145690d"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T06:37:08.794195Z",
+            "checkedIn": false,
+            "id": "01a23578-a53a-7ae7-aeae-b8aea983d77a",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Kyrios",
+              "id": "01a0ab34-0656-7e6e-8f04-28e71115c566",
+              "tagLine": "SG2"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0ab34-0889-7e13-a0e0-a6c63c59f9e0"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T06:37:29.821143Z",
+            "checkedIn": false,
+            "id": "01a23578-f75d-7bb1-a1d9-4d325289afc4",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "tsm fan 123",
+              "id": "01a0c342-fe43-7c65-9fa8-77c4370fae73",
+              "tagLine": "dain"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0c343-00a1-705d-acf4-25f838e1e5d0"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T06:37:37.764536Z",
+            "checkedIn": false,
+            "id": "01a23579-1664-7f0f-abfb-ed34f018c48f",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "OcciferYang",
+              "id": "01a0c40d-aef0-7116-9c28-bdaec226fad0",
+              "tagLine": "999"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0c40d-b168-7eaa-87dc-cfe173ff9576"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T06:37:56.712452Z",
+            "checkedIn": false,
+            "id": "01a23579-6068-7d64-8294-78e7ba4f24d0",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Toasted",
+              "id": "01a0f5bd-d4ee-7b4b-9c9c-234da371bba3",
+              "tagLine": "soup"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0f5bd-d50d-707d-99a7-47a654a01eaf"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T06:38:20.855458Z",
+            "checkedIn": false,
+            "id": "01a23579-beb7-7d1d-9a28-5a52ec829ef1",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Soily",
+              "id": "01a0a401-8ee9-722a-945f-f27913a0726f",
+              "tagLine": "9999"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0a401-917b-7476-84c9-fde4f8a0faaa"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T06:38:34.013873Z",
+            "checkedIn": false,
+            "id": "01a23579-f21d-773c-9410-75f805ed82d9",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Aexryu",
+              "id": "01a13d55-3bcd-75de-956e-bd0b174fc920",
+              "tagLine": "0104"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a13d55-3c09-7f46-9147-b6d9d436058b"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T06:38:50.606989Z",
+            "checkedIn": false,
+            "id": "01a2357a-32ef-7a77-9ad8-9052c95ff87a",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Rei101",
+              "id": "01a0f5bd-26a6-7235-86ae-f756e8caedbc",
+              "tagLine": "Rei10"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0f5bd-26bd-76f0-95e4-78198a98ddd6"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T06:39:06.671634Z",
+            "checkedIn": false,
+            "id": "01a2357a-71af-70d5-b9d8-bbb3e0139a12",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "HertasPayPiggy",
+              "id": "01a0e7a4-51db-7040-abfe-02869bf3c82d",
+              "tagLine": "simp"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0e7a4-51f1-7fd9-a013-d7f18f51e874"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T06:39:21.421804Z",
+            "checkedIn": false,
+            "id": "01a2357a-ab4d-7b55-8d0e-1060ca0b5a1d",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "hacksauce",
+              "id": "01a18f34-cda0-775d-a895-c73efbdfcd85",
+              "tagLine": "hecks"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a18f34-cdf0-7eba-8efa-a274dab97f91"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T06:39:35.630935Z",
+            "checkedIn": false,
+            "id": "01a2357a-e2ce-7bb6-a046-7296d80a9d58",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Bleach",
+              "id": "01a0a404-5bf2-79bf-946f-d600a8d3c2db",
+              "tagLine": "ACHS"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0a404-5d22-7df6-88ed-d7827ea69c1a"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T06:39:47.165298Z",
+            "checkedIn": false,
+            "id": "01a2357b-0fdd-73ab-87ee-15cbe5e244eb",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "pokechain",
+              "id": "01a0d225-9e75-7528-b21b-3e59070447e4",
+              "tagLine": "fun"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0d225-9e88-71b2-890c-153b4c41c8ae"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T06:40:12.098490Z",
+            "checkedIn": false,
+            "id": "01a2357b-7142-75d6-a863-0588085f4f12",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Laziness",
+              "id": "01a1a4fe-ee36-7289-96aa-25e1715a4db4",
+              "tagLine": "9909"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a1a4fe-ee89-726a-b034-cd8fe6530225"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T07:39:26.444249Z",
+            "checkedIn": false,
+            "id": "01a235b1-ad6c-733e-b607-13d570a42cf6",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "iheartristan",
+              "id": "01a0e876-aa5d-726d-a47a-2c69603854df",
+              "tagLine": "duck"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0e876-ab61-76c2-a3b6-a3e25ea0a411"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T08:59:53.065288Z",
+            "checkedIn": false,
+            "id": "01a235fb-5369-7301-ab03-62d34d8a78e5",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "DAice",
+              "id": "01a1ee5f-03be-74ad-8c08-a838db26dd5b",
+              "tagLine": "9691"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a1ee5f-041e-7b86-ab5c-b634cb517480"
+            },
+            "waitlistPosition": null
+          }
+        ],
+        "updatedAt": "2026-12-02T08:59:53.080750Z",
+        "visibility": "LISTED"
+      }
+    ]
+  }
+}

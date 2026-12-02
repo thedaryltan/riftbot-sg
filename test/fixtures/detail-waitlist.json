@@ -1,0 +1,404 @@
+{
+  "data": {
+    "__typename": "Query",
+    "competeTournaments": [
+      {
+        "__typename": "CompeteTournament",
+        "checkIn": null,
+        "config": {
+          "__typename": "RiftboundTournamentConfig",
+          "deckSubmissionDueAt": null,
+          "deckSubmissionPolicy": "NOT_ALLOWED",
+          "finalBracketStage": null,
+          "format": "CONSTRUCTED",
+          "matchFormat": "BO1",
+          "participantCapacity": 16,
+          "playerFormat": "ONE_V_ONE",
+          "roundCount": 3,
+          "secondSwissStage": null,
+          "structure": "SWISS",
+          "tournamentType": "NEXUS_NIGHT",
+          "waitlistCapacity": 4,
+          "waitlistPromotionPolicy": "AUTOMATIC"
+        },
+        "description": "entry $12\nAll will receive nexus packs\n7.30pm wed and fri BO1\n\n3-0 - 2 radiance + 1 sfd/origins pack + NN pack\n2-1 -1 radiance + 1 sfd/origins pack + NN pack\n1-2 - 1 radiance/vendetta/korean origins pack + NN pack\n0-3 - 1 radiance/vendetta/korean origins pack + NN pack\n\nmsg 94305725 to join group",
+        "endsAt": "2026-12-03T11:30:00Z",
+        "entryFee": {
+          "__typename": "CompeteEntryFee",
+          "currency": "USD",
+          "minorUnits": 1200
+        },
+        "id": "117654678012312166",
+        "name": "Nexus Night at Springleaf mrt ONTCG BO1 2 Dec",
+        "organizerId": "01a1af3a-052e-7de3-8241-5e58328a825b",
+        "pricing": "PAID",
+        "registrantCounts": [
+          {
+            "__typename": "TournamentRegistrantCount",
+            "count": 2,
+            "status": "WAITLISTED"
+          },
+          {
+            "__typename": "TournamentRegistrantCount",
+            "count": 16,
+            "status": "REGISTERED"
+          }
+        ],
+        "registrationEndAt": null,
+        "registrationPolicy": "OPEN",
+        "registrationStartAt": null,
+        "stages": [],
+        "startsAt": "2026-12-02T11:30:00Z",
+        "status": "UNSTARTED",
+        "tournamentLocation": {
+          "__typename": "Location",
+          "adminArea1": null,
+          "adminArea2": null,
+          "city": "Singapore",
+          "countryCode": "SG",
+          "formattedAddress": "825 Upper Thomson Rd, b1-05, Singapore 787140",
+          "googlePlaceId": "ChIJTzoq7WQR2jERU9z0WezZJ54",
+          "latitude": 1.3973025,
+          "line1": "825 Upper Thomson Road",
+          "line2": "b1-05",
+          "longitude": 103.81810139999999,
+          "postalCode": "787140"
+        },
+        "tournamentParticipants": [],
+        "tournamentProgram": {
+          "__typename": "TournamentProgramSummary",
+          "id": "01a0460e-6e9b-7277-9aca-a326fcf07ebb",
+          "programName": "Nexus Nights"
+        },
+        "tournamentRegistrants": [
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-11-21T19:27:57.712051Z",
+            "checkedIn": false,
+            "id": "01a1ff94-6510-7ebb-ba72-539fd05e411b",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Pukimonn",
+              "id": "01a0e8d3-a849-7478-9c68-ce1c8faabc72",
+              "tagLine": "6969"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0e8d3-a9ba-7224-a445-b02ada8d587d"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-11-24T14:38:46.734047Z",
+            "checkedIn": false,
+            "id": "01a20dfe-b7ce-7e08-ac17-140bc73cbe28",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "fdiafosgl",
+              "id": "01a0c38a-a81a-72d8-8ab4-a389db11ce36",
+              "tagLine": "cring"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0c38a-aa7c-74ab-aa4e-7a7052a7df6f"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-11-24T14:39:16.322093Z",
+            "checkedIn": false,
+            "id": "01a20dff-2b62-7f13-b428-d6c0f3e59330",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "im ate rock",
+              "id": "01a0c49c-6612-71c4-9d18-dea69c4a4130",
+              "tagLine": "briar"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0c49c-6709-701d-95f6-967e1eaf6976"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-11-27T13:23:21.137306Z",
+            "checkedIn": false,
+            "id": "01a21d2c-bdb1-7780-968d-f240ef30a287",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Wanizame",
+              "id": "01a1d53e-5a30-7204-8287-37fef5c5493d",
+              "tagLine": "deno"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a1d53e-5a8c-7ba2-892e-9155e93bfc89"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-11-27T13:33:29.753945Z",
+            "checkedIn": false,
+            "id": "01a21d36-071a-734a-93e1-6146e8278eac",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Koyi",
+              "id": "01a0e26c-bf34-78dc-995b-0836afbe6708",
+              "tagLine": "bell"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0e26c-c044-7c96-ade9-acd39abd8f93"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-11-27T14:05:52.337802Z",
+            "checkedIn": false,
+            "id": "01a21d53-ab51-7fde-982d-87228c9e089a",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Samiras feet",
+              "id": "01a12aa8-e1d9-7088-a4fd-5af9bd03d7e9",
+              "tagLine": "0000"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a12aa8-e202-7db9-9c76-bbca49215f07"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-11-28T07:31:37.355437Z",
+            "checkedIn": false,
+            "id": "01a22111-150b-73f8-9543-cb1efd2ff660",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Entei88",
+              "id": "01a0a43a-aea0-7903-9b3f-a03079776012",
+              "tagLine": "SG3"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0a43a-b0f8-786b-bc2d-2dfd6bd7eeb0"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-11-28T07:32:04.059826Z",
+            "checkedIn": false,
+            "id": "01a22111-7d5b-7758-b842-36b44573184f",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Beru",
+              "id": "01a0a462-efd5-727f-b973-625235575509",
+              "tagLine": "4110"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0a462-f130-728a-ba4c-118d3170e169"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-11-28T16:00:31.139572Z",
+            "checkedIn": false,
+            "id": "01a222e2-fda3-79bc-90ff-6c80f7b499ec",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "rikuman",
+              "id": "01a143af-33a0-75ac-a383-b1f268387201",
+              "tagLine": "chuu"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a143af-33d4-74fe-9e12-a836ef256305"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-11-28T16:54:51.950299Z",
+            "checkedIn": false,
+            "id": "01a22314-bf2e-7a80-8cea-bfd26ffb3583",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Snoozi",
+              "id": "01a0a855-e8d1-7365-9bca-6e74a7d83c29",
+              "tagLine": "ZZZZZ"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0a855-eb33-71a7-9587-f3b47cb0073c"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-11-28T16:55:39.569456Z",
+            "checkedIn": false,
+            "id": "01a22315-7931-7d4b-ab88-b62557ee61e8",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Baeyi",
+              "id": "01a0a85f-2096-70cc-adad-b1e79b28d9d9",
+              "tagLine": "0000"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0a85f-2350-7256-ab62-68ede5de2b3b"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-11-29T06:47:00.514845Z",
+            "checkedIn": false,
+            "id": "01a2260e-98a2-73ab-88a2-90cda564907f",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "12BreadRolls",
+              "id": "01a10ae7-7a9d-7380-bf92-a8bf5b85e222",
+              "tagLine": "NA1"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a10ae7-7abb-7643-9793-2a447c77e2ab"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-11-30T01:27:44.271253Z",
+            "checkedIn": false,
+            "id": "01a22a10-a78f-75eb-ab58-607bd6ae620f",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "bakutay",
+              "id": "01a111fa-5e5a-731f-b331-1fa76721ce09",
+              "tagLine": "6554"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a111fa-5f7a-7333-b461-0075dc286322"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-11-30T09:07:12.907021Z",
+            "checkedIn": false,
+            "id": "01a22bb5-518b-79ab-9d09-3ad0e33639fa",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Yuj1n",
+              "id": "01a0fc65-2594-729d-bed2-aa4db5de5d74",
+              "tagLine": "YUNG"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0fc65-26f3-7e8a-8445-af8013ffb434"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-11-30T15:20:31.828617Z",
+            "checkedIn": false,
+            "id": "01a22d0b-1954-706c-973f-8505899533c6",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "minsnor",
+              "id": "01a0a40d-6c13-7866-9e42-da65c393558e",
+              "tagLine": "6904"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0a40d-6d78-7db0-9035-8918ce492c9d"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-01T16:08:23.879654Z",
+            "checkedIn": false,
+            "id": "01a2325d-4847-7fd3-8c12-580336d0f159",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Xanderine",
+              "id": "01a0c987-63ac-7f2f-824c-f2ad02e8ed8e",
+              "tagLine": "1007"
+            },
+            "status": "REGISTERED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a0c987-64c1-73d9-bce5-3cd8254a3c3d"
+            },
+            "waitlistPosition": null
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T05:39:19.526643Z",
+            "checkedIn": false,
+            "id": "01a23543-b566-7b6d-b5cd-8619a2bbf2df",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "Ladiz Washroom",
+              "id": "01a12ed5-0f47-7090-8ba9-b28c8c9d94ba",
+              "tagLine": "S67"
+            },
+            "status": "WAITLISTED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a12ed5-0f72-7195-a4ad-9df9f494a354"
+            },
+            "waitlistPosition": 1
+          },
+          {
+            "__typename": "TournamentRegistrant",
+            "acceptedTermsAt": "2026-12-02T07:33:39.213587Z",
+            "checkedIn": false,
+            "id": "01a235ac-610d-77c6-85ec-7d6a285c8c9d",
+            "player": {
+              "__typename": "CompetePlayer",
+              "displayName": "stonks",
+              "id": "01a11462-fba2-75ff-8959-c12ed0f57a2d",
+              "tagLine": "2201"
+            },
+            "status": "WAITLISTED",
+            "team": {
+              "__typename": "CompeteTeam",
+              "id": "01a11462-fcee-7946-a8ec-4957dd50031a"
+            },
+            "waitlistPosition": 2
+          }
+        ],
+        "updatedAt": "2026-12-02T08:42:55.688733Z",
+        "visibility": "LISTED"
+      }
+    ]
+  }
+}

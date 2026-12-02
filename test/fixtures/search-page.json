@@ -1,0 +1,978 @@
+{
+  "data": {
+    "__typename": "Query",
+    "competeTournamentSearch": {
+      "__typename": "CompeteTournamentSearchConnection",
+      "edges": [
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMDkyMDA6MTE3NjcwOTkxMzYwNjU0ODkz",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 6320,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "01a1a0ba-571f-7b42-a45a-2586d17e0e29",
+              "isFavorited": null,
+              "name": "Bitcardsvault"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 20,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 8
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 1200
+              },
+              "id": "117670991360654893",
+              "name": "Bitcardsvault Radiance Rumble (BO3)",
+              "pricing": "PAID",
+              "registrantCounts": [],
+              "startsAt": "2026-12-02T11:00:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "5 Ang Mo Kio Industrial Park 2A, Singapore 567760",
+                "latitude": 1.3780888,
+                "longitude": 103.8703603
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMDkyMDA6MTE3Njc3NzY1MjExNDEwMzQ0",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 4996,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "019fb060-8df9-7023-8e95-a277e7c307ac",
+              "isFavorited": null,
+              "name": "PokeTee"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 16,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "LEARN_TO_PLAY",
+                "waitlistCapacity": 6
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 2800
+              },
+              "id": "117677765211410344",
+              "name": "PokeTee Wed Learn-to-Play",
+              "pricing": "PAID",
+              "registrantCounts": [],
+              "startsAt": "2026-12-02T11:00:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "140 Upper Bukit Timah Rd, #03-12 BEAUTY WORLD PLAZA, Singapore 588176",
+                "latitude": 1.3416272999999999,
+                "longitude": 103.776099
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMDkyMDA6MTE3Njg2NDMxNzQyMDUyNTEy",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 8765,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "01a03182-94ab-7c5b-be95-2ebc71b22769",
+              "isFavorited": null,
+              "name": "Otterkizz"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 10,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 2
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 1200
+              },
+              "id": "117686431742052512",
+              "name": "Otterkizz Nexus Night - 1v1",
+              "pricing": "PAID",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 10,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T11:00:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "138 Robinson Rd, #03-40, Singapore 068906",
+                "latitude": 1.278646,
+                "longitude": 103.8484196
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMDkyMDA6MTE3Njk5MTg1OTkzNzUxMjgy",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 8059,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "019fbc2c-b03b-7e20-94fa-a22e1bb03885",
+              "isFavorited": null,
+              "name": "Doran's Cards"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 16,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 4
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 1400
+              },
+              "id": "117699185993751282",
+              "name": "Doran's Nexus Night Wed!",
+              "pricing": "PAID",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 10,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T11:00:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "65 Ubi Rd 1, #04-34 Oxley Bizhub 1, Singapore 408729",
+                "latitude": 1.3324276,
+                "longitude": 103.88957750000002
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMDkyMDA6MTE3NzExNzAwNjM5MTg2Nzgy",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 6799,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "019fb060-90a8-75f3-b4ad-065482e690b9",
+              "isFavorited": null,
+              "name": "Black Label TCG"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 24,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 0
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 1500
+              },
+              "id": "117711700639186782",
+              "name": "BlackLabelTCG Radiance Nexus Night BO3",
+              "pricing": "PAID",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 4,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T11:00:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "50 Serangoon North Ave 4, #08-19 First Centre, Singapore 555856",
+                "latitude": 1.3756361,
+                "longitude": 103.87624939999999
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMTAxMDA6MTE3NjY5NjMzNjkxMjQyNjU0",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 8611,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "01a03e02-ca14-76d7-8b4f-8ff6545753ab",
+              "isFavorited": null,
+              "name": "The Bondfire Tavern"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 32,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 8
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 1000
+              },
+              "id": "117669633691242654",
+              "name": "Casual Nexus Night @ The Bondfire Tavern",
+              "pricing": "PAID",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 23,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T11:15:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "79 Kampong Bahru Rd, Singapore 169377",
+                "latitude": 1.276301,
+                "longitude": 103.8356692
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMTAxMDA6MTE3NzAwNDEyMTI4NDIyMDYx",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 5030,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "01a0294b-353a-7630-8df8-6c5207dceb35",
+              "isFavorited": null,
+              "name": "Tavern Games TCG"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 32,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 8
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 1200
+              },
+              "id": "117700412128422061",
+              "name": "BO1 Post Ban Nexus Night at Tavern (Weekday)",
+              "pricing": "PAID",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 11,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T11:15:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "238 Balestier Rd, Singapore 329701",
+                "latitude": 1.3217522,
+                "longitude": 103.85335459999999
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMTEwMDA6MTE3NDk5NzM2NDc2NzcxNzA5",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 6558,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "019fcb24-a763-7434-abec-c6caa587350d",
+              "isFavorited": null,
+              "name": "Abyss Collectibles"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 32,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 0
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 1200
+              },
+              "id": "117499736476771709",
+              "name": "ABYSS NEXUS NIGHT BO1  2/12",
+              "pricing": "PAID",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 14,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T11:30:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "756 Upper Serangoon Rd, Singapore 534626",
+                "latitude": 1.353656,
+                "longitude": 103.878774
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMTEwMDA6MTE3NjU0Njc4MDEyMzEyMTY2",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 5030,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "01a1af3a-052e-7de3-8241-5e58328a825b",
+              "isFavorited": null,
+              "name": "Overnumbered TCG"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 16,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 4
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "USD",
+                "minorUnits": 1200
+              },
+              "id": "117654678012312166",
+              "name": "Nexus Night at Springleaf mrt ONTCG BO1 2 Dec",
+              "pricing": "PAID",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 2,
+                  "status": "WAITLISTED"
+                },
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 16,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T11:30:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "825 Upper Thomson Rd, b1-05, Singapore 787140",
+                "latitude": 1.3973025,
+                "longitude": 103.81810139999999
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMTEwMDA6MTE3NjU4MTI1NDAwMzIzMjk1",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 7061,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "01a13378-09a2-7cb3-91ee-b5d4a11206e8",
+              "isFavorited": null,
+              "name": "Sanctuary TCG"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 16,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 0
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 1200
+              },
+              "id": "117658125400323295",
+              "name": "Nexus Night's @ Sanctuary TCG",
+              "pricing": "PAID",
+              "registrantCounts": [],
+              "startsAt": "2026-12-02T11:30:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "464 Crawford Ln, #02-01, Singapore 190464",
+                "latitude": 1.3048593,
+                "longitude": 103.8622444
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMTEwMDA6MTE3NjcwMzA1NDk1NjcyNDc5",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 5788,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "01a00361-06d7-7b96-819b-93f26a71b028",
+              "isFavorited": null,
+              "name": "Mana Pro - Commonwealth"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 24,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 0
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 1200
+              },
+              "id": "117670305495672479",
+              "name": "Nexus Night Wednesday @ Mana Pro Commonwealth",
+              "pricing": "PAID",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 16,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T11:30:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "115A Commonwealth Dr, Singapore 149596",
+                "latitude": 1.3048136,
+                "longitude": 103.7980353
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMTEwMDA6MTE3Njc1NjUxMTUxMTUwNzY5",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 5127,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "01a0414f-b78f-7d63-a5ef-f7cd74fccede",
+              "isFavorited": null,
+              "name": "SC Collection"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 40,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 0
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 1200
+              },
+              "id": "117675651151150769",
+              "name": "Nexus Night @ SC Collection",
+              "pricing": "PAID",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 35,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T11:30:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "400 Orchard Rd, #04-13 Orchard Towers, Singapore 238875",
+                "latitude": 1.3069439,
+                "longitude": 103.82914339999999
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMTEwMDA6MTE3Njc2Mzk0ODQzMjg2Nzk3",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 6599,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "01a0dbdb-b451-7de1-9db5-631517ca3718",
+              "isFavorited": null,
+              "name": "MEOW TCG PTE. LTD"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 12,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 0
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 800
+              },
+              "id": "117676394843286797",
+              "name": "NEXUS NIGHT @ MEOW TCG",
+              "pricing": "PAID",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 12,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T11:30:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "35 Selegie Rd, #01-20, Singapore 188307",
+                "latitude": 1.300672,
+                "longitude": 103.8494284
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMTEwMDA6MTE3NzA2Mzc4MjYxNTkwMjIw",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 6488,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "01a16e0f-1a3e-7118-a7af-25b34cad2e8e",
+              "isFavorited": null,
+              "name": "CHUARIZARD'S CRATE TCG"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 16,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 0
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 1200
+              },
+              "id": "117706378261590220",
+              "name": "Chuarizards Crate TCG B01 Nexus Night",
+              "pricing": "PAID",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 2,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T11:30:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "106 Clementi Street 12, Singapore",
+                "latitude": 1.3218767999999999,
+                "longitude": 103.76987659999999
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMTEwMDA6MTE3NzA2NzM4MDYxODMzMDAy",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 8201,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "019fea8b-bc56-7ded-b3a5-ce4f0cc81364",
+              "isFavorited": null,
+              "name": "Secret Card Society"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 16,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 5
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 1200
+              },
+              "id": "117706738061833002",
+              "name": "SecretCardSociety x Yukai Nexus Night 1v1 BO3",
+              "pricing": "PAID",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 16,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T11:30:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "61 Ubi Rd 1, #04-23 Oxley Bizhub 1, Singapore 408727",
+                "latitude": 1.3320455999999998,
+                "longitude": 103.8907902
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMTEwMDA6MTE3NzExMTE4MDQ1MTU2NzAz",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 8059,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "01a0189b-bea7-7ae7-9dde-e99713eeeac5",
+              "isFavorited": null,
+              "name": "Humble TCG"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 16,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 2
+              },
+              "entryFee": null,
+              "id": "117711118045156703",
+              "name": "Nexus Night at Humble TCG!",
+              "pricing": "FREE",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 8,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T11:30:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "65 Ubi Rd 1, Singapore 408729",
+                "latitude": 1.3324276,
+                "longitude": 103.88957750000002
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMTEwMDA6MTE3NzExMjE2NTU4NzI5NjI5",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 5238,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "01a0f65b-bb77-76a6-9118-7f8e6616465c",
+              "isFavorited": null,
+              "name": "The Playhouse TCG"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 16,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 0
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 1200
+              },
+              "id": "117711216558729629",
+              "name": "Nexus Night @ The Playhouse TCG (Beauty World)",
+              "pricing": "PAID",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 1,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T11:30:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "62A Jln Jurong Kechil, Singapore 598584",
+                "latitude": 1.3405015,
+                "longitude": 103.77412819999999
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMTE5MDA6MTE3NjMxNDEwNzc2NzYxNjgw",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 7502,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "019fb060-8e96-7d6a-8282-ade95f0d11ac",
+              "isFavorited": null,
+              "name": "Deckard Gaming"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 32,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 20
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 1200
+              },
+              "id": "117631410776761680",
+              "name": "[RADIANCE] Deckard 🌀 Wed Casuals 2nd Dec",
+              "pricing": "PAID",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 32,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T11:45:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "8 Burn Rd, #14-03 Trivex, Singapore 369977",
+                "latitude": 1.3358077,
+                "longitude": 103.88529059999999
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMTI4MDA6MTE3NTkwMDU0NDU1NjE1NDY2",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 15165,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "01a10eef-9a8a-7dff-bbe7-1f0134d399d0",
+              "isFavorited": null,
+              "name": "TCG Challengers Arena"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 8,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 0
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 1200
+              },
+              "id": "117590054455615466",
+              "name": "Nexus Nights at TCG Challengers Arena",
+              "pricing": "PAID",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 8,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T12:00:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "1 Pasir Ris Cl, Singapore 519599",
+                "latitude": 1.3765304,
+                "longitude": 103.95401
+              }
+            }
+          }
+        },
+        {
+          "__typename": "CompeteTournamentSearchEdge",
+          "cursor": "REFURTpmOjE3OTYyMTI4MDA6MTE3NjQ4MDU2Mzk3OTkwMzE2",
+          "node": {
+            "__typename": "RbTournamentSearchResult",
+            "distanceMeters": 6866,
+            "organizer": {
+              "__typename": "OrganizerSummary",
+              "id": "01a04c2a-f62d-7c75-b852-af31d4047980",
+              "isFavorited": null,
+              "name": "The Imaginarium"
+            },
+            "tournament": {
+              "__typename": "CompeteTournament",
+              "config": {
+                "__typename": "RiftboundTournamentConfig",
+                "format": "CONSTRUCTED",
+                "participantCapacity": 16,
+                "playerFormat": "ONE_V_ONE",
+                "tournamentType": "NEXUS_NIGHT",
+                "waitlistCapacity": 0
+              },
+              "entryFee": {
+                "__typename": "CompeteEntryFee",
+                "currency": "SGD",
+                "minorUnits": 1000
+              },
+              "id": "117648056397990316",
+              "name": "The Imaginarium Nexus Nights - B01",
+              "pricing": "PAID",
+              "registrantCounts": [
+                {
+                  "__typename": "TournamentRegistrantCount",
+                  "count": 8,
+                  "status": "REGISTERED"
+                }
+              ],
+              "startsAt": "2026-12-02T12:00:00Z",
+              "tournamentLocation": {
+                "__typename": "Location",
+                "adminArea1": null,
+                "city": "Singapore",
+                "formattedAddress": "269 Queen St, Singapore 180269",
+                "latitude": 1.3004651999999999,
+                "longitude": 103.85366970000001
+              }
+            }
+          }
+        }
+      ],
+      "pageInfo": {
+        "__typename": "PageInfo",
+        "endCursor": "REFURTpmOjE3OTYzODU2MDA6MTE3NjI5NDI0OTg4MjAzMDU5",
+        "hasNextPage": true
+      }
+    }
+  }
+}
