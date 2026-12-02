@@ -9,7 +9,12 @@ import { OPS, DEFAULT_HASHES } from '../riot/hashes.js';
 import { REGION_ID } from '../services/events.js';
 import { encodeCb } from './callbacks.js';
 import { createRouter, type Router } from './router.js';
-import { showScreen, type BotContext } from './ui.js';
+import { answerCb, showScreen, type BotContext } from './ui.js';
+import { setUi } from '../db/repos/uiState.js';
+import { registerFindScreens } from './screens/find.js';
+import { registerResultsScreens } from './screens/results.js';
+import { registerEventScreens } from './screens/event.js';
+import { registerPlayerScreens } from './screens/players.js';
 import { renderHome, renderHelp } from './screens/home.js';
 import {
   renderAdmin, renderAdminInvite, renderAdminUsers, renderAdminConfirmDelete, renderAdminStatus, type AdminStatus,
@@ -25,7 +30,7 @@ export interface BotDeps {
 const SHORTCUTS: Record<string, string> = {
   find: 'f', myevents: 'me', stores: 'sts', watches: 'w', settings: 's',
 };
-const COMING_SOON = ['f', 'me', 'sts', 'w', 's'];
+const COMING_SOON = ['me', 'sts', 'w', 's'];
 
 export function adminStatus(ctx: Ctx): AdminStatus {
   let lastSweep: AdminStatus['lastSweep'] = null;
@@ -77,26 +82,35 @@ export function createBot(ctx: Ctx, _deps: BotDeps = {}): { bot: Bot; router: Ro
   bot.use(async (c, next) => {
     const uid = c.from?.id;
     if (uid != null && (isAdmin(c) || isAllowed(ctx.db, uid))) return next();
-    if (c.callbackQuery) { try { await c.answerCallbackQuery(); } catch { /* ignore */ } }
+    if (c.callbackQuery) await answerCb(c);
     await c.reply(INVITE_ONLY);
+  });
+
+  // 3b. any slash command abandons a pending text prompt (R15)
+  bot.use(async (c, next) => {
+    if (c.message?.text?.startsWith('/') && c.from) setUi(ctx.db, c.from.id, { awaiting: null });
+    await next();
   });
 
   // 4. router
   for (const r of COMING_SOON) {
     router.register(r, async (c) => {
-      if (c.callbackQuery) await c.answerCallbackQuery({ text: 'Coming soon' }).catch(() => {});
+      if (c.callbackQuery) await answerCb(c, 'Coming soon');
       else await c.reply('Coming soon');
       await showScreen(c, renderHome());
     });
   }
   router.register('home', async (c) => {
-    if (c.callbackQuery) await c.answerCallbackQuery().catch(() => {});
+    if (c.from) setUi(ctx.db, c.from.id, { awaiting: null });
     await showScreen(c, renderHome());
   });
+  registerFindScreens(router, ctx);
+  registerResultsScreens(router, ctx);
+  registerEventScreens(router, ctx);
+  registerPlayerScreens(router, ctx);
 
   const adminGuard = (h: (c: BotContext, args: string[]) => Promise<void>) => async (c: BotContext, args: string[]) => {
     if (!isAdmin(c)) return router.stale(c);
-    if (c.callbackQuery) await c.answerCallbackQuery().catch(() => {});
     await h(c, args);
   };
   router.register('adm', adminGuard(async (c, args) => {

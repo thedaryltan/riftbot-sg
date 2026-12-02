@@ -1,7 +1,7 @@
 import { log } from '../log.js';
 import { getUi, setUi } from '../db/repos/uiState.js';
 import { decodeCb } from './callbacks.js';
-import { showScreen, type BotContext } from './ui.js';
+import { answerCb, showScreen, type BotContext } from './ui.js';
 import { renderHome } from './screens/home.js';
 import type { Db } from '../db/db.js';
 
@@ -24,8 +24,10 @@ export function createRouter(db: Db): Router {
   const texts = new Map<string, TextHandler>();
 
   const stale = async (c: BotContext) => {
-    try { await c.answerCallbackQuery({ text: 'No longer available' }); } catch { /* not a callback */ }
-    if (!c.callbackQuery) await c.reply('No longer available');
+    if (c.callbackQuery) await answerCb(c, 'No longer available');
+    else await c.reply('No longer available');
+    const uid = c.from?.id;
+    if (uid != null) setUi(db, uid, { awaiting: null });
     await showScreen(c, renderHome());
   };
 
@@ -37,12 +39,14 @@ export function createRouter(db: Db): Router {
     async dispatch(c, data) {
       const { route, args } = decodeCb(data);
       const h = routes.get(route);
-      if (!h) return stale(c);
       try {
+        if (!h) return await stale(c);
         await h(c, args);
       } catch (e) {
         log.error({ err: e, route }, 'route handler failed');
-        await stale(c);
+        await stale(c).catch(() => {});
+      } finally {
+        await answerCb(c); // central answer (R15); a no-op when the handler already answered
       }
     },
     async handleText(c, text) {

@@ -26,3 +26,8 @@ export function registrantsFor(db: Db, eventId: string): Registrant[] {
     FROM event_registrants r JOIN players p ON p.id = r.player_id WHERE r.event_id = ?
     ORDER BY r.status = 'WAITLISTED', r.waitlist_position, lower(p.display_name), p.id`).all(eventId) as Registrant[];
 }
+
+export function getPlayer(db: Db, id: string): { playerId: string; displayName: string; tagLine: string | null } | null {
+  return (db.prepare('SELECT id playerId, display_name displayName, tag_line tagLine FROM players WHERE id = ?').get(id) as
+    { playerId: string; displayName: string; tagLine: string | null } | undefined) ?? null;
+}

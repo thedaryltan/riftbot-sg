@@ -43,7 +43,7 @@ describe('access', () => {
     await t.send(t.msg(1, '/start')); // admin
     expect(sent(t.calls)[0].payload.text).toContain('Riftbound');
     t.calls.length = 0;
-    await t.send(t.msg(1, '/find'));
+    await t.send(t.msg(1, '/myevents'));
     expect(sent(t.calls).map((c) => c.payload.text)[0]).toBe('Coming soon');
     t.calls.length = 0;
     await t.send(t.msg(1, '/help'));

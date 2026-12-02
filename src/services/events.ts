@@ -65,3 +65,8 @@ export function findPlayers(ctx: Ctx, q: string): PlayerHit[] {
 export function playerEvents(ctx: Ctx, playerId: string): PlayerEvent[] {
   return playersRepo.eventsForPlayer(ctx.db, playerId, ctx.now());
 }
+
+export interface PlayerInfo { playerId: string; displayName: string; tagLine: string | null }
+export function getPlayer(ctx: Ctx, playerId: string): PlayerInfo | null {
+  return playersRepo.getPlayer(ctx.db, playerId);
+}
