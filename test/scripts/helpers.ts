@@ -22,7 +22,8 @@ if [ "$1" = compose ]; then
     *"ps -q"*) echo cid123 ;;
     *logs*)
       echo '{"level":30,"username":"${USERNAME}","msg":"bot started"}'
-      if [ -n "$STUB_LOG_FLOOD" ]; then yes '{"level":30,"msg":"filler line to overflow the pipe buffer"}' | head -n 2000; fi ;;
+      # exec so the stub itself dies of SIGPIPE (141) if the reader exits early, like a real docker would
+      if [ -n "$STUB_LOG_FLOOD" ] && [[ "$*" == *"--tail 50"* ]]; then exec seq 1 200000; fi ;;
   esac
 fi
 exit 0
