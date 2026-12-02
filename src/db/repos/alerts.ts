@@ -19,8 +19,22 @@ export function takeHeld(db: Db, userId: number): string[] {
 export function usersWithHeld(db: Db): number[] {
   return (db.prepare('SELECT DISTINCT user_id u FROM held_alerts ORDER BY user_id').all() as { u: number }[]).map(r => r.u);
 }
-export function pruneSent(db: Db, beforeIso: string): number {
-  return db.prepare('DELETE FROM alerts_sent WHERE sent_at < ?').run(beforeIso).changes;
+/**
+ * Drops dedupe keys whose event no longer exists in `events` (keys are `user:watch:event:kind[:bucket]`).
+ * Keys of live events are kept forever, so an alert is never repeated.
+ */
+export function pruneSentForGoneEvents(db: Db): number {
+  const rows = db.prepare(`SELECT a.key FROM alerts_sent a`).all() as { key: string }[];
+  const has = db.prepare('SELECT 1 FROM events WHERE id = ?');
+  const del = db.prepare('DELETE FROM alerts_sent WHERE key = ?');
+  let n = 0;
+  db.transaction(() => {
+    for (const { key } of rows) {
+      const eventId = key.split(':')[2];
+      if (eventId && !has.get(eventId)) n += del.run(key).changes;
+    }
+  })();
+  return n;
 }
 export function adminLastSent(db: Db, issue: string): string | null {
   return ((db.prepare('SELECT last_sent_at t FROM admin_alerts WHERE key = ?').get(issue) as { t: string } | undefined)?.t) ?? null;

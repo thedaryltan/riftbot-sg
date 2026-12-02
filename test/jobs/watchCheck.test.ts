@@ -52,6 +52,24 @@ describe('watch check', () => {
     expect(watchRepo.listWatches(h.ctx.db, 7)).toHaveLength(1);
   });
 
+  test('a free-up suppressed by the throttle still fires once the window passes while spots remain', async () => {
+    eventsRepo.upsertEvents(h.ctx.db, [mkEvent(WAIT_ID, { registered: 16, capacity: 16 })], NOW);
+    createWatch(h.ctx, 7, { kind: 'spot', eventId: WAIT_ID });
+    const step = async (min: number, registered: number) => {
+      h.setNow(at(min));
+      h.riot.detail = async () => withRegistered(registered);
+      await runWatchCheck(h.ctx, sink);
+      return rec.sent.length;
+    };
+    expect(await step(0, 16)).toBe(0);
+    expect(await step(2, 15)).toBe(1); // fires
+    expect(await step(6, 16)).toBe(1); // fills
+    expect(await step(8, 15)).toBe(1); // frees inside the window: throttled
+    expect(await step(20, 15)).toBe(1); // still inside the window
+    expect(await step(33, 15)).toBe(2); // window passed, still free: fires
+    expect(await step(35, 15)).toBe(2); // no repeat while it stays free
+  });
+
   test('a sweep updating counts in between does not swallow the spot transition', async () => {
     eventsRepo.upsertEvents(h.ctx.db, [mkEvent(WAIT_ID, { registered: 16, capacity: 16 })], NOW);
     createWatch(h.ctx, 7, { kind: 'spot', eventId: WAIT_ID });

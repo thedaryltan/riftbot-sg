@@ -8,6 +8,10 @@ import * as regRepo from '../../src/db/repos/registrations.js';
 import * as storesRepo from '../../src/db/repos/stores.js';
 import { kvGet } from '../../src/db/repos/kv.js';
 import { createWatch } from '../../src/services/watches.js';
+import { runCleanup } from '../../src/jobs/cleanup.js';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 vi.mock('../../src/log.js', () => ({ log: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 
@@ -137,5 +141,26 @@ describe('sweep', () => {
     expect(toUser(1)).toHaveLength(2);
     expect(toUser(1)[1].text).toMatch(/recovered/i);
     expect(JSON.parse(kvGet(h.ctx.db, 'riot:errors')!)).toHaveLength(4);
+  });
+
+  test('a confirmed-missing event is not re-alerted after cleanup', async () => {
+    const far = structuredClone(P1[0]);
+    far.tournament.id = 'far1';
+    far.tournament.startsAt = '2027-03-01T11:00:00Z';
+    regRepo.mark(h.ctx.db, 7, 'far1');
+    h.riot.script = [pages([...P1, far]), pages(P1), pages(P1), pages(P1)];
+    await sweep();
+    await sweep();
+    await sweep();
+    expect(toUser(7)).toHaveLength(1);
+    const dir = mkdtempSync(join(tmpdir(), 'riftbot-bk-'));
+    try {
+      h.setNow('2027-01-15T00:00:00.000Z'); // 44 days later
+      await runCleanup(h.ctx, { backupDir: dir });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    await sweep(); // far1 is confirmed missing again
+    expect(toUser(7)).toHaveLength(1);
   });
 });

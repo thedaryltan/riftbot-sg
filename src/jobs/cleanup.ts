@@ -10,12 +10,11 @@ import { toSgt } from '../time.js';
 import { log } from '../log.js';
 
 const DAY_MS = 24 * 3600_000;
-const SENT_KEEP_DAYS = 30;
 const BACKUP_RE = /^riftbot-\d{8}\.db$/;
 
 const daysBefore = (iso: string, days: number) => new Date(Date.parse(iso) - days * DAY_MS).toISOString();
 
-/** Daily: drop events more than a day past, expired invites, ended watches and old dedupe keys; then back up. */
+/** Daily: drop events more than a day past, expired invites, ended watches and dedupe keys of deleted events; then back up. */
 export async function runCleanup(ctx: Ctx, opts: { backupDir?: string } = {}): Promise<void> {
   const { db } = ctx;
   const now = ctx.now();
@@ -24,7 +23,7 @@ export async function runCleanup(ctx: Ctx, opts: { backupDir?: string } = {}): P
     invites: deleteExpired(db, now),
     watches: watchRepo.deleteEnded(db, now),
     baseline: watchRepo.pruneBaseline(db),
-    sent: alertsRepo.pruneSent(db, daysBefore(now, SENT_KEEP_DAYS)),
+    sent: alertsRepo.pruneSentForGoneEvents(db),
   }))();
   log.info(counts, 'cleanup done');
   const path = await backupDb(db, opts.backupDir ?? join(ctx.config.dataDir, 'backups'), now);
