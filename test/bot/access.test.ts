@@ -38,13 +38,13 @@ describe('access', () => {
     await t.send(t.msg(5, 'hi', 'supergroup'));
     expect(t.calls).toEqual([]);
   });
-  test('allowlisted user: /start shows home, shortcuts hit coming-soon routes, /help works', async () => {
+  test('allowlisted user: /start shows home, shortcuts open their screens, /help works', async () => {
     const t = makeBot();
     await t.send(t.msg(1, '/start')); // admin
     expect(sent(t.calls)[0].payload.text).toContain('Riftbound');
     t.calls.length = 0;
     await t.send(t.msg(1, '/myevents'));
-    expect(sent(t.calls).map((c) => c.payload.text)[0]).toBe('Coming soon');
+    expect(sent(t.calls).map((c) => c.payload.text)[0]).toContain('My events');
     t.calls.length = 0;
     await t.send(t.msg(1, '/help'));
     expect(sent(t.calls)[0].payload.text).toContain('/find');

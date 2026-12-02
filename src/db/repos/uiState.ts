@@ -6,6 +6,7 @@ export interface UiState {
   awaiting: null | 'text' | 'player' | 'store' | 'watchName';
   page?: number;
   lastQuery?: Filters;
+  storeQuery?: string;
 }
 
 export function getUi(db: Db, userId: number): UiState {

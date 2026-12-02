@@ -19,6 +19,11 @@ export interface Router {
   stale(c: BotContext): Promise<void>;
 }
 
+/** Routes that open a text prompt keep `awaiting`; every other tap abandons a pending prompt. */
+function opensPrompt(route: string, args: string[]): boolean {
+  return (route === 'fs' && (args[0] === 'tx' || args[0] === 'pp')) || (route === 'sts' && args[0] === 'q');
+}
+
 export function createRouter(db: Db): Router {
   const routes = new Map<string, RouteHandler>();
   const texts = new Map<string, TextHandler>();
@@ -40,6 +45,8 @@ export function createRouter(db: Db): Router {
       const { route, args } = decodeCb(data);
       const h = routes.get(route);
       try {
+        const uid = c.from?.id;
+        if (uid != null && !opensPrompt(route, args) && getUi(db, uid).awaiting) setUi(db, uid, { awaiting: null });
         if (!h) return await stale(c);
         await h(c, args);
       } catch (e) {

@@ -15,6 +15,10 @@ import { registerFindScreens } from './screens/find.js';
 import { registerResultsScreens } from './screens/results.js';
 import { registerEventScreens } from './screens/event.js';
 import { registerPlayerScreens } from './screens/players.js';
+import { registerStoreScreens } from './screens/stores.js';
+import { registerMyEventScreens } from './screens/myEvents.js';
+import { registerWatchScreens } from './screens/watches.js';
+import { registerSettingsScreens } from './screens/settings.js';
 import { renderHome, renderHelp } from './screens/home.js';
 import {
   renderAdmin, renderAdminInvite, renderAdminUsers, renderAdminConfirmDelete, renderAdminStatus, type AdminStatus,
@@ -30,7 +34,6 @@ export interface BotDeps {
 const SHORTCUTS: Record<string, string> = {
   find: 'f', myevents: 'me', stores: 'sts', watches: 'w', settings: 's',
 };
-const COMING_SOON = ['me', 'sts', 'w', 's'];
 
 export function adminStatus(ctx: Ctx): AdminStatus {
   let lastSweep: AdminStatus['lastSweep'] = null;
@@ -93,13 +96,6 @@ export function createBot(ctx: Ctx, _deps: BotDeps = {}): { bot: Bot; router: Ro
   });
 
   // 4. router
-  for (const r of COMING_SOON) {
-    router.register(r, async (c) => {
-      if (c.callbackQuery) await answerCb(c, 'Coming soon');
-      else await c.reply('Coming soon');
-      await showScreen(c, renderHome());
-    });
-  }
   router.register('home', async (c) => {
     if (c.from) setUi(ctx.db, c.from.id, { awaiting: null });
     await showScreen(c, renderHome());
@@ -108,6 +104,10 @@ export function createBot(ctx: Ctx, _deps: BotDeps = {}): { bot: Bot; router: Ro
   registerResultsScreens(router, ctx);
   registerEventScreens(router, ctx);
   registerPlayerScreens(router, ctx);
+  registerStoreScreens(router, ctx);
+  registerMyEventScreens(router, ctx);
+  registerWatchScreens(router, ctx);
+  registerSettingsScreens(router, ctx);
 
   const adminGuard = (h: (c: BotContext, args: string[]) => Promise<void>) => async (c: BotContext, args: string[]) => {
     if (!isAdmin(c)) return router.stale(c);
