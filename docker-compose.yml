@@ -1,0 +1,14 @@
+services:
+  riftbot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    # ./data is a bind mount that Docker creates root-owned; the entrypoint chowns it to the
+    # node user and then drops privileges, so no manual chown is needed.
+    volumes:
+      - ./data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

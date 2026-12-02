@@ -1,0 +1,10 @@
+{
+  "errors": [
+    {
+      "message": "Persisted query '0000000000000000000000000000000000000000000000000000000000000000' not found in the persisted query list",
+      "extensions": {
+        "code": "PERSISTED_QUERY_NOT_IN_LIST"
+      }
+    }
+  ]
+}
