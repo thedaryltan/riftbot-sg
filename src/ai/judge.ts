@@ -8,6 +8,7 @@ import * as aiUsage from '../db/repos/aiUsage.js';
 import * as judgeRepo from '../db/repos/judge.js';
 import { DOC_KINDS, KIND_LABELS, type DocKind } from '../domain/rulesDoc.js';
 import type { Ctx } from '../services/events.js';
+import { effectiveLimit } from '../services/limits.js';
 import type { AlertSink } from '../jobs/notifier.js';
 import { defaultCreateRunner, type CreateRunner, type RunnerParams } from './assistant.js';
 
@@ -202,8 +203,9 @@ export async function askJudge(ctx: Ctx, userId: number, question: string, deps:
   const nowIso = ctx.now();
   const day = judgeDayKey(nowIso);
   const isAdmin = userId === ctx.config.adminTelegramId;
-  if (!isAdmin && aiUsage.get(ctx.db, userId, day) >= ctx.config.judgeDailyLimit) {
-    return { status: 'limit', reply: judgeLimitCopy(ctx.config.judgeDailyLimit) };
+  const limit = isAdmin ? null : effectiveLimit(ctx, userId, 'judge');
+  if (limit != null && aiUsage.get(ctx.db, userId, day) >= limit) {
+    return { status: 'limit', reply: judgeLimitCopy(limit) };
   }
   aiUsage.incr(ctx.db, userId, day);
 

@@ -3,7 +3,8 @@ import { makeBot } from './helpers.js';
 import { addUser } from '../../src/db/repos/users.js';
 import { kvGet, kvSet } from '../../src/db/repos/kv.js';
 import { isAllowed } from '../../src/db/repos/users.js';
-import { renderAdminUsers } from '../../src/bot/screens/admin.js';
+import { renderAdminUsers, renderAdminUser, renderLimitAmount, renderLimitDuration } from '../../src/bot/screens/admin.js';
+import { getOverride } from '../../src/services/limits.js';
 
 const last = (calls: any[]) => calls.filter((c) => c.method === 'sendMessage' || c.method === 'editMessageText').at(-1)!.payload;
 const H = 'a'.repeat(64);
@@ -72,5 +73,51 @@ describe('admin', () => {
     expect(last(t.calls).text).toContain('Usage');
     await t.send(t.msg(1, `/sethash GetCompeteTournamentForRiftboundPlayer ${H}`));
     expect(kvGet(t.ctx.db, 'hash:GetCompeteTournamentForRiftboundPlayer')).toBe(H);
+  });
+});
+
+describe('admin: per-user limits', () => {
+  test('user screen → pick amount → pick duration sets the override; default clears it', async () => {
+    const t = makeBot();
+    addUser(t.ctx.db, 5, 'Bob');
+    await t.send(t.cb(1, 'adm:users'));
+    expect((last(t.calls).reply_markup.inline_keyboard as any[]).flat().map((b: any) => b.callback_data)).toContain('adm:u:5');
+    await t.send(t.cb(1, 'adm:u:5'));
+    expect(last(t.calls).text).toContain('Assistant: 0 used today, limit 20/day (default)');
+    expect(last(t.calls).text).toContain('Ask a Judge: 0 used today, limit 10/day (default)');
+
+    await t.send(t.cb(1, 'adm:lk:5:judge'));
+    await t.send(t.cb(1, 'adm:lv:5:judge:100'));
+    expect(last(t.calls).text).toContain('For how long?');
+    await t.send(t.cb(1, 'adm:ls:5:judge:100:7'));
+    expect(getOverride(t.ctx, 5, 'judge')).toMatchObject({ dailyLimit: 100 });
+    expect(last(t.calls).text).toMatch(/Ask a Judge: 0 used today, limit 100\/day \(custom until .+; default 10\)/);
+
+    await t.send(t.cb(1, 'adm:lv:5:ai:u'));
+    await t.send(t.cb(1, 'adm:ls:5:ai:u:0'));
+    expect(last(t.calls).text).toContain('limit unlimited (custom, no end date; default 20)');
+    await t.send(t.cb(1, 'adm:users'));
+    expect(last(t.calls).text).toContain('Bob (5) · custom limits');
+
+    await t.send(t.cb(1, 'adm:lc:5:ai'));
+    expect(getOverride(t.ctx, 5, 'ai')).toBeNull();
+  });
+
+  test('bad or non-admin limit callbacks change nothing', async () => {
+    const t = makeBot();
+    addUser(t.ctx.db, 5, 'Bob');
+    for (const d of ['adm:ls:5:judge:999:7', 'adm:ls:5:judge:100:3', 'adm:ls:5:bogus:100:7', 'adm:ls:6:judge:100:7', 'adm:lv:5:ai:-1']) {
+      await t.send(t.cb(1, d));
+      expect(t.calls.filter((c) => c.method === 'answerCallbackQuery').at(-1)!.payload.text).toBe('No longer available');
+    }
+    await t.send(t.cb(5, 'adm:ls:5:judge:100:7'));
+    expect(getOverride(t.ctx, 5, 'judge')).toBeNull();
+  });
+
+  test('limit buttons stay within 64 bytes for the largest ids', () => {
+    const u = { tgId: 9007199254740991, name: 'x', addedAt: '' };
+    const v = { kind: 'judge' as const, usedToday: 0, defaultLimit: 10, override: { userId: 1, kind: 'judge' as const, dailyLimit: 1, expiresAt: null, setAt: '' } };
+    for (const s of [renderAdminUser(u, [v]), renderLimitAmount(u, v), renderLimitDuration(u, 'judge', null), renderLimitDuration(u, 'judge', 200)])
+      for (const row of (s.keyboard as any).inline_keyboard) for (const b of row) expect(Buffer.byteLength(b.callback_data)).toBeLessThanOrEqual(64);
   });
 });

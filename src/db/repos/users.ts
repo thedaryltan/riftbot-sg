@@ -10,7 +10,7 @@ export function addUser(db: Db, tgId: number, name: string): void {
 export function removeUser(db: Db, tgId: number): void {
   db.transaction(() => {
     db.prepare('DELETE FROM watches WHERE user_id = ?').run(tgId); // baseline cascades
-    for (const t of ['favourites', 'registrations', 'ai_usage', 'settings', 'ui_state', 'held_alerts'])
+    for (const t of ['favourites', 'registrations', 'ai_usage', 'settings', 'ui_state', 'held_alerts', 'user_limits'])
       db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(tgId);
     db.prepare('UPDATE judge_log SET user_id = 0 WHERE user_id = ?').run(tgId); // kept for review, without the user
     db.prepare('DELETE FROM users WHERE tg_id = ?').run(tgId);

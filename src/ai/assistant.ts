@@ -5,6 +5,7 @@ import * as aiUsage from '../db/repos/aiUsage.js';
 import * as storesRepo from '../db/repos/stores.js';
 import { listFavourites } from '../services/favourites.js';
 import type { Ctx } from '../services/events.js';
+import { effectiveLimit } from '../services/limits.js';
 import type { AlertSink } from '../jobs/notifier.js';
 import { buildTools, type PendingAction, type ToolOut } from './tools.js';
 
@@ -97,8 +98,9 @@ export async function runAssistant(ctx: Ctx, userId: number, text: string, deps:
   const nowIso = ctx.now();
   const day = sgtDayKey(nowIso);
   const isAdmin = userId === ctx.config.adminTelegramId;
-  if (!isAdmin && aiUsage.get(ctx.db, userId, day) >= ctx.config.aiDailyLimit) {
-    return { status: 'limit', reply: limitCopy(ctx.config.aiDailyLimit), ...none };
+  const limit = isAdmin ? null : effectiveLimit(ctx, userId, 'ai');
+  if (limit != null && aiUsage.get(ctx.db, userId, day) >= limit) {
+    return { status: 'limit', reply: limitCopy(limit), ...none };
   }
   aiUsage.incr(ctx.db, userId, day);
 

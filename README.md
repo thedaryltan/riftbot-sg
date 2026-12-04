@@ -154,7 +154,7 @@ Each person gets **10 judge questions a day** by default (`JUDGE_DAILY_LIMIT`; t
 ### Admin
 The admin (set by `ADMIN_TELEGRAM_ID`) uses `/admin` for:
 - **Invite**: creates a one-time link that lasts 7 days.
-- **Users**: lists and removes users.
+- **Users**: lists users. Tap one to remove them, or to give them a higher (or unlimited) daily limit for the assistant or Ask a Judge, for 1 day, 7 days, 30 days or with no end date. When it ends, they go back to the default (`AI_DAILY_LIMIT` / `JUDGE_DAILY_LIMIT`).
 - **Status**: shows the last data refresh, event count and API health.
 - **⚖️ Judge**:
   - **Documents**: upload the rules as `.txt` or `.md` files (Core Rules, Tournament Rules, card text, FAQs, errata, patch notes). Pick the kind, then send the file; the caption is its title, and a file with the same title replaces the old one. Numbered rules (`103.2 …`) and Markdown headings become sections; for card text, give each card a heading or separate cards with a blank line. PDFs need converting to text first.
