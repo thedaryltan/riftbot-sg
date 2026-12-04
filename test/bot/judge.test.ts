@@ -255,8 +255,8 @@ describe('Ask a Judge: admin', () => {
     expect(last(t.calls).text).toContain('Cards: not synced yet');
     await t.send(t.cb(ADMIN, 'ja:cs'));
     expect(t.fetchCards).toHaveBeenCalledTimes(1);
-    expect(texts(t.calls).some((p) => p.text === '🃏 Synced 150 cards (300 printings) from the official card gallery.')).toBe(true);
-    expect(last(t.calls).text).toContain('Cards: 150 from the official gallery, synced');
+    expect(texts(t.calls).some((p) => p.text.startsWith('🃏 Synced 150 cards and 0 tokens from the official card gallery (300 printings'))).toBe(true);
+    expect(last(t.calls).text).toContain('Cards: 150 cards and tokens from the official gallery, synced');
 
     t.fetchCards.mockImplementationOnce(async () => '<html></html>');
     await t.send(t.cb(ADMIN, 'ja:cs'));

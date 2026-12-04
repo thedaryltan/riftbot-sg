@@ -68,7 +68,7 @@ export function renderJudgeAdmin(ctx: Ctx): Screen {
   const good = lastGoodCardSync(ctx);
   const last = lastCardSync(ctx);
   const cards = gallery
-    ? `Cards: ${gallery.sections} from the official gallery, synced ${good ? formatSgt(good) : 'never'}`
+    ? `Cards: ${gallery.sections} cards and tokens from the official gallery, synced ${good ? formatSgt(good) : 'never'}`
     : 'Cards: not synced yet';
   const failed = last && !last.ok ? `\nLast card sync failed ${formatSgt(last.at)}: ${last.error}` : '';
   return {
@@ -296,7 +296,7 @@ export function registerJudgeScreens(router: Router, ctx: Ctx, deps: JudgeScreen
         await answerCb(c, 'Syncing cards…');
         const r = await syncCards(ctx, deps.fetchCards);
         await c.reply(r.ok
-          ? `🃏 Synced ${r.cards} cards (${r.printings} printings) from the official card gallery.`
+          ? `🃏 Synced ${(r.cards ?? 0) - (r.tokens ?? 0)} cards and ${r.tokens ?? 0} tokens from the official card gallery (${r.printings} printings, counting alternate arts, overnumbered and promo versions).`
           : `🃏 Card sync failed: ${r.error}. The judge keeps the cards from the last good sync.`);
         return showScreen(c, renderJudgeAdmin(ctx));
       }

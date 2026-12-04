@@ -87,6 +87,9 @@ export function parseGallery(html: string): GalleryCard[] {
   return items.map(mapCard).filter((c): c is GalleryCard => c != null);
 }
 
+/** Token printings have codes like "UNL-T01" (Gold, Recruit, Bird…): not part of a set's numbered main cards. */
+export const isTokenCode = (code: string) => /^[A-Z]+-T\d+/.test(code);
+
 const fullName = (c: GalleryCard) => (c.subtitle ? `${c.name}, ${c.subtitle}` : c.name);
 const stat = (label: string, v: number | string | null) => (v == null ? [] : [`${label} ${v}`]);
 
@@ -95,7 +98,7 @@ const stat = (label: string, v: number | string | null) => (v == null ? [] : [`$
  * alternate arts and reprints merge. The body lists the stats, the text, and every printing; each different
  * printed wording is listed once, with the printings that carry it.
  */
-export function cardsToSections(cards: GalleryCard[]): { number: null; heading: string; body: string; depth: number }[] {
+export function cardsToSections(cards: GalleryCard[]): { number: null; heading: string; body: string; depth: number; token: boolean }[] {
   const byName = new Map<string, GalleryCard[]>();
   for (const c of cards) {
     const k = fullName(c).toLowerCase();
@@ -105,8 +108,9 @@ export function cardsToSections(cards: GalleryCard[]): { number: null; heading: 
     .sort((a, b) => fullName(a[0]!).localeCompare(fullName(b[0]!)))
     .map((ps) => {
       const c = ps[0]!;
+      const token = ps.every((p) => isTokenCode(p.code));
       const line = [
-        [...c.types, ...(c.domains.length ? [c.domains.join('/')] : [])].join(' · '),
+        [...(token ? ['Token'] : []), ...c.types, ...(c.domains.length ? [c.domains.join('/')] : [])].join(' · '),
         ...stat('Energy', c.energy), ...stat('Might', c.might), ...stat('Power', c.power), ...stat('Might bonus', c.mightBonus),
       ].filter(Boolean).join(' · ');
       const textOf = (p: GalleryCard) => [p.text, p.effect && `Effect: ${p.effect}`].filter(Boolean).join('\n');
@@ -122,6 +126,6 @@ export function cardsToSections(cards: GalleryCard[]): { number: null; heading: 
         `Printings: ${[...new Set(ps.map((p) => `${p.code} (${p.set})`))].join(', ')}`,
         'Printed text from the official card gallery. Errata replace it.',
       ].join('\n');
-      return { number: null, heading: fullName(c), body, depth: 1 };
+      return { number: null, heading: fullName(c), body, depth: 1, token };
     });
 }

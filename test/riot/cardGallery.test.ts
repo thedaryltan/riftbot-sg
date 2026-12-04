@@ -20,6 +20,17 @@ describe('card gallery', () => {
     expect(cards.some((c) => c.effect)).toBe(true);
   });
 
+  test('tokens (codes like UNL-T01) are marked, and a token title that also has a main printing is not', () => {
+    const tok: GalleryCard = {
+      name: 'Gold', subtitle: null, code: 'UNL-T01', set: 'Unleashed', types: ['Gear'], domains: [], tags: [],
+      energy: null, might: null, power: null, mightBonus: null, text: 'Spend me for [1].', effect: '',
+    };
+    const [gold, recruit] = cardsToSections([tok, { ...tok, name: 'Recruit', code: 'SFD-T03' }, { ...tok, name: 'Recruit', code: 'SFD-100/221' }]);
+    expect(gold).toMatchObject({ heading: 'Gold', token: true });
+    expect(gold!.body.split('\n')[1]).toBe('Token · Gear');
+    expect(recruit).toMatchObject({ heading: 'Recruit', token: false });
+  });
+
   test('rejects pages without the gallery', () => {
     expect(() => parseGallery('<html></html>')).toThrow(/__NEXT_DATA__/);
     expect(() => parseGallery('<script id="__NEXT_DATA__" type="application/json">{"props":{}}</script>')).toThrow(/no cards/);

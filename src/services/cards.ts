@@ -13,7 +13,7 @@ const KV_KEY = 'cards:lastSync';
 
 export type FetchText = (url: string) => Promise<string>;
 
-export interface CardSync { at: string; ok: boolean; printings?: number; cards?: number; error?: string }
+export interface CardSync { at: string; ok: boolean; printings?: number; cards?: number; tokens?: number; error?: string }
 
 export function lastCardSync(ctx: Ctx): CardSync | null {
   try { const v = kvGet(ctx.db, KV_KEY); return v ? (JSON.parse(v) as CardSync) : null; } catch { return null; }
@@ -36,7 +36,9 @@ export async function syncCards(ctx: Ctx, fetchText: FetchText = (u) => ctx.riot
     if (sections.length < floor) throw new Error(`only ${sections.length} cards in the gallery page (expected at least ${floor})`);
     const chars = sections.reduce((n, s) => n + s.body.length, 0);
     judgeRepo.putDoc(ctx.db, 'cards', GALLERY_TITLE, chars, sections, at);
-    res = { at, ok: true, printings: printings.length, cards: sections.length };
+    const tokens = sections.filter((s) => s.token).length;
+    // cards = distinct cards including tokens (stored entries); tokens counted separately for the admin message.
+    res = { at, ok: true, printings: printings.length, cards: sections.length, tokens };
     kvSet(ctx.db, `${KV_KEY}:ok`, at);
     log.info(res, 'card gallery synced');
   } catch (e) {
