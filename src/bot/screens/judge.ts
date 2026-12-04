@@ -8,6 +8,7 @@ import { DOC_KINDS, KIND_LABELS, parseDocument, type DocKind } from '../../domai
 import { askJudge, JUDGE_EMPTY, type JudgeDeps } from '../../ai/judge.js';
 import { formatSgt } from '../../time.js';
 import { renderHome } from './home.js';
+import { GALLERY_TITLE, lastCardSync, lastGoodCardSync, syncCards, type FetchText } from '../../services/cards.js';
 import { log } from '../../log.js';
 import type { Ctx } from '../../services/events.js';
 
@@ -22,6 +23,8 @@ const DOC_EXT = /\.(txt|md|markdown)$/i;
 export interface JudgeScreenDeps extends JudgeDeps {
   /** Downloads an uploaded Telegram file as text. Injected in tests. */
   fetchFile?: (c: BotContext, fileId: string) => Promise<string>;
+  /** Fetches the card gallery page for 🃏 Sync cards. Injected in tests; defaults to the Riot client. */
+  fetchCards?: FetchText;
 }
 
 const FB: Record<string, judgeRepo.Feedback> = { c: 'correct', w: 'wrong', u: 'unsure' };
@@ -59,12 +62,21 @@ export function renderJudgeAdmin(ctx: Ctx): Screen {
   const rc = judgeRepo.reviewCounts(ctx.db);
   const kb = new InlineKeyboard()
     .text(`📝 Review (${rc.total})`, encodeCb('ja', 'rv')).text(`📚 Rulings (${size.rulings})`, encodeCb('ja', 'rl')).row()
-    .text(`📄 Documents (${size.docs})`, encodeCb('ja', 'dl')).text('📤 Export log', encodeCb('ja', 'ex')).row();
+    .text(`📄 Documents (${size.docs})`, encodeCb('ja', 'dl')).text('📤 Export log', encodeCb('ja', 'ex')).row()
+    .text('🃏 Sync cards', encodeCb('ja', 'cs')).row();
+  const gallery = judgeRepo.listDocs(ctx.db).find((d) => d.title === GALLERY_TITLE);
+  const good = lastGoodCardSync(ctx);
+  const last = lastCardSync(ctx);
+  const cards = gallery
+    ? `Cards: ${gallery.sections} from the official gallery, synced ${good ? formatSgt(good) : 'never'}`
+    : 'Cards: not synced yet';
+  const failed = last && !last.ok ? `\nLast card sync failed ${formatSgt(last.at)}: ${last.error}` : '';
   return {
     text: [
       '⚖️ Judge admin',
       `Documents: ${size.docs} (${size.sections} sections)`,
       `Rulings: ${size.rulings}`,
+      cards + failed,
       `To review: ${rc.total} (❌ ${rc.wrong}, 🤷 ${rc.unsure})`,
     ].join('\n'),
     keyboard: withBack(kb, encodeCb('adm')),
@@ -279,6 +291,14 @@ export function registerJudgeScreens(router: Router, ctx: Ctx, deps: JudgeScreen
         if (!judgeRepo.deleteDoc(ctx.db, n)) return router.stale(c);
         await answerCb(c, 'Document deleted');
         return showScreen(c, renderDocs(judgeRepo.listDocs(ctx.db)));
+      }
+      case 'cs': {
+        await answerCb(c, 'Syncing cards…');
+        const r = await syncCards(ctx, deps.fetchCards);
+        await c.reply(r.ok
+          ? `🃏 Synced ${r.cards} cards (${r.printings} printings) from the official card gallery.`
+          : `🃏 Card sync failed: ${r.error}. The judge keeps the cards from the last good sync.`);
+        return showScreen(c, renderJudgeAdmin(ctx));
       }
       case 'ex': {
         const logs = judgeRepo.allLogs(ctx.db);

@@ -111,18 +111,28 @@ export function buildJudgeTools(ctx: Ctx, t: Trace) {
     }),
     betaZodTool({
       name: 'lookup_card',
-      description: "A card's full text by name, plus any errata, FAQ entries or rulings that mention it.",
+      description: "A card's official text by name (type, cost, Might, tags, text, printings), with any errata, FAQ entries " +
+        'and rulings that mention it. Errata come first and replace the printed text.',
       inputSchema: z.object({ name: z.string().min(1).max(100) }),
       run: ({ name }) => {
         t.searches.push(`lookup_card: ${name}`);
-        const cards = judgeRepo.cardsByName(ctx.db, name, 3);
-        const related = judgeRepo.searchSections(ctx.db, `"${name}"`, 4, ['errata', 'faq'])
-          .filter((s) => s.body.toLowerCase().includes(name.toLowerCase()) || s.heading.toLowerCase().includes(name.toLowerCase()));
-        const rulings = judgeRepo.searchRulings(ctx.db, name, 5).filter((r) => r.text.toLowerCase().includes(name.toLowerCase()));
+        const lc = name.toLowerCase();
+        let cards = judgeRepo.cardsByName(ctx.db, name, 5);
+        if (!cards.length) cards = judgeRepo.searchSections(ctx.db, name, 3, ['cards']);
+        // Errata and FAQ entries about the card: by heading first ("Ava Achiever"), then by mention.
+        const related = judgeRepo.searchSections(ctx.db, name, 8, ['errata', 'faq', 'patch'])
+          .filter((s) => s.heading.toLowerCase().includes(lc) || s.body.toLowerCase().includes(lc))
+          .sort((a, b) => Number(b.kind === 'errata') - Number(a.kind === 'errata'))
+          .slice(0, 4);
+        const rulings = judgeRepo.searchRulings(ctx.db, name, 5).filter((r) => r.text.toLowerCase().includes(lc));
         if (!cards.length && !related.length && !rulings.length) return `No card named "${name}" in the card text. Try search_rules.`;
         const out: string[] = [];
         for (const r of rulings) { note(t, rulingLabel(r)); out.push(`[${rulingLabel(r)}] (admin ruling, takes priority)\n${r.text}`); }
-        for (const s of [...cards, ...related]) { note(t, sectionLabel(s)); out.push(fmtSection(s)); }
+        for (const s of related) {
+          note(t, sectionLabel(s));
+          out.push(s.kind === 'errata' ? `${fmtSection(s)}\n(Errata: the newest NEW TEXT replaces the printed text below.)` : fmtSection(s));
+        }
+        for (const s of cards) { note(t, sectionLabel(s)); out.push(fmtSection(s)); }
         return out.join('\n\n');
       },
     }),
@@ -154,6 +164,7 @@ export function judgeSystemPrompt(ctx: Ctx): string {
     'How to answer:',
     '- Look things up first: search_rules, open_section for rule numbers, lookup_card for cards. Read the exact wording before you answer.',
     '- Admin rulings take priority over the documents when they apply.',
+    '- Card text comes from the official card gallery and is the PRINTED text. Errata replace it: when a card has errata, use the newest errata wording and say so.',
     '- Start with the direct answer (yes / no / what happens), then a short explanation in plain English.',
     '- Cite every source you rely on in square brackets, exactly as the tools label it, e.g. [Core Rules 103.2], [Card: Jinx], [Ruling 4].',
     '- If the material does not settle the question, or sources conflict, say so plainly and suggest asking a floor judge. Do not guess.',

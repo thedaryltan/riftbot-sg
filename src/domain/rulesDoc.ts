@@ -1,7 +1,8 @@
 /**
  * Splits an uploaded rules document (.txt or .md) into sections for Ask a Judge.
  *
- * - Markdown headings (`#`..`######`) start a section; a leading rule number in the heading ("103.2 Playing cards")
+ * - Markdown headings (`#`..`######`) start a section, except label headings such as "[NEW TEXT]" or "▲", which
+ *   stay inside the current section (errata posts use them under each card's heading); a leading rule number in the heading ("103.2 Playing cards")
  *   becomes the section number.
  * - In every kind except cards, a line that starts with a rule number also starts a section: "103.", "103.2",
  *   "103.2.a", "103.2.b.1", "1.4", at any depth. A bare one- or two-digit number ("2 Might") does not, so card text and lists stay in place.
@@ -22,6 +23,7 @@ export interface ParsedSection { number: string | null; heading: string; body: s
 export const MAX_SECTION = 4000;
 const MAX_HEADING = 200;
 
+const LABEL_HEADING = /^(\[[^\]]+\]|[^\p{L}\p{N}]+)$/u;
 const MD_HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
 // "103." / "103.2" / "103.2.a" / "103.2.b.1" / "359.3.e.14.c" / "1.4b" followed by text. A bare number needs three digits.
 const RULE_LINE = /^(\d{3}|\d+(?:\.(?:\d+|[a-z]{1,2}))+[a-z]?)\.?\s+(\S.*)$/;
@@ -60,6 +62,12 @@ export function parseDocument(text: string, kind: DocKind): ParsedSection[] {
   for (const raw of lines) {
     const line = raw.trimEnd();
     const md = MD_HEADING.exec(line.trim());
+    if (md && cur && LABEL_HEADING.test(md[2]!)) {
+      // "[NEW TEXT]", "[OLD TEXT]", "▲": labels inside the current entry (errata), not entries of their own.
+      const c = cur as ParsedSection;
+      c.body = c.body ? `${c.body}\n${md[2]}` : md[2]!;
+      continue;
+    }
     if (md) {
       const title = md[2]!;
       const n = NUM_PREFIX.exec(title);

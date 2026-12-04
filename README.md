@@ -163,6 +163,7 @@ The admin (set by `ADMIN_TELEGRAM_ID`) uses `/admin` for:
   - **Review**: answers to review, ❌ and 🤷 first. Open one to see the question, answer, searches and sources, then mark it reviewed or **add a ruling** from it.
   - **Rulings**: add, edit and delete your own rulings. The judge sees every ruling and puts them ahead of the documents.
   - **Export log**: the whole judge log as a JSON file.
+  - **🃏 Sync cards**: card text comes from Riot's official card gallery (playriftbound.com/en-us/card-gallery). The bot syncs it weekly by itself (the admin is alerted if a sync fails), and this button syncs it now. The gallery shows printed text, so upload the errata posts too: the judge puts errata ahead of the printed wording.
 
 The admin is also messaged automatically if fetching data keeps failing.
 

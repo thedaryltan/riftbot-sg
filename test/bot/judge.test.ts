@@ -7,6 +7,7 @@ import * as j from '../../src/db/repos/judge.js';
 import { parseDocument } from '../../src/domain/rulesDoc.js';
 import { createJudgeState, JUDGE_EMPTY } from '../../src/ai/judge.js';
 import { renderHome } from '../../src/bot/screens/home.js';
+import { galleryPage } from '../services/galleryPage.js';
 import { renderLogEntry, renderReviewList, renderRulings, renderDocs } from '../../src/bot/screens/judge.js';
 
 vi.mock('../../src/log.js', () => ({ log: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
@@ -19,13 +20,14 @@ const last = (calls: any[]) => texts(calls).at(-1)!;
 const buttons = (p: any): { text: string; callback_data: string }[] => (p.reply_markup?.inline_keyboard ?? []).flat();
 const cbText = (calls: any[]) => calls.filter((c) => c.method === 'answerCallbackQuery').at(-1)?.payload.text;
 
-function setup(opts: { answer?: string; fileText?: string; corpus?: boolean } = {}) {
+function setup(opts: { answer?: string; fileText?: string; corpus?: boolean; galleryHtml?: string } = {}) {
   const runner = vi.fn(async () => ({
     id: 'm', type: 'message', role: 'assistant', model: 'x', stop_reason: 'end_turn',
     content: [{ type: 'text', text: opts.answer ?? 'Yes. [Core Rules 101.1]\nConfidence: high', citations: null }],
   }) as unknown as Anthropic.Beta.Messages.BetaMessage);
   const fetchFile = vi.fn(async () => opts.fileText ?? RULES);
-  const t = makeBot({ judge: { createRunner: runner, state: createJudgeState(), fetchFile } });
+  const fetchCards = vi.fn(async () => opts.galleryHtml ?? galleryPage(150));
+  const t = makeBot({ judge: { createRunner: runner, state: createJudgeState(), fetchFile, fetchCards } });
   t.ctx.config.anthropicApiKey = 'k';
   addUser(t.ctx.db, U, 'Bob');
   if (opts.corpus !== false) j.putDoc(t.ctx.db, 'rules', 'Core Rules', RULES.length, parseDocument(RULES, 'rules'), t.ctx.now());
@@ -36,7 +38,7 @@ function setup(opts: { answer?: string; fileText?: string; corpus?: boolean } = 
       document: { file_id: 'F1', file_unique_id: 'u', file_name, file_size }, ...(caption ? { caption } : {}),
     },
   });
-  return { ...t, runner, fetchFile, doc };
+  return { ...t, runner, fetchFile, fetchCards, doc };
 }
 
 describe('Ask a Judge: players', () => {
@@ -245,6 +247,25 @@ describe('Ask a Judge: admin', () => {
 
     await t.send(t.cb(ADMIN, `ja:lr:${a!.id}`));
     expect(last(t.calls).text).toContain('Nothing to review');
+  });
+
+  test('🃏 Sync cards: syncs the gallery, reports the count, and the menu shows it; a failure keeps the old cards', async () => {
+    const t = setup();
+    await t.send(t.cb(ADMIN, 'ja'));
+    expect(last(t.calls).text).toContain('Cards: not synced yet');
+    await t.send(t.cb(ADMIN, 'ja:cs'));
+    expect(t.fetchCards).toHaveBeenCalledTimes(1);
+    expect(texts(t.calls).some((p) => p.text === '🃏 Synced 150 cards (300 printings) from the official card gallery.')).toBe(true);
+    expect(last(t.calls).text).toContain('Cards: 150 from the official gallery, synced');
+
+    t.fetchCards.mockImplementationOnce(async () => '<html></html>');
+    await t.send(t.cb(ADMIN, 'ja:cs'));
+    expect(texts(t.calls).some((p) => /Card sync failed: card gallery: no __NEXT_DATA__/.test(p.text))).toBe(true);
+    expect(last(t.calls).text).toContain('Last card sync failed');
+    expect(last(t.calls).text).toContain('Cards: 150');
+
+    await t.send(t.cb(U, 'ja:cs')); // players can't
+    expect(t.fetchCards).toHaveBeenCalledTimes(2);
   });
 
   test('export sends the log as a JSON document', async () => {
