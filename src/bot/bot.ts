@@ -28,7 +28,14 @@ import type { AssistantDeps } from '../ai/assistant.js';
 import { renderHome, renderHelp } from './screens/home.js';
 import {
   renderAdmin, renderAdminInvite, renderAdminUsers, renderAdminConfirmDelete, renderAdminStatus, type AdminStatus,
+  renderAdminUser, renderLimitAmount, renderLimitDuration, LIMIT_PRESETS, LIMIT_DAYS, type UserLimitView,
 } from './screens/admin.js';
+import * as aiUsage from '../db/repos/aiUsage.js';
+import { sgtDayKey } from '../time.js';
+import { judgeDayKey } from '../ai/judge.js';
+import {
+  LIMIT_KINDS, clearOverride, defaultLimit, getOverride, liveOverrideUsers, setOverride, type LimitKind,
+} from '../services/limits.js';
 
 export const INVITE_ONLY = 'This bot is invite-only.';
 
@@ -61,6 +68,11 @@ export function adminStatus(ctx: Ctx): AdminStatus {
     hashes,
     riotErrors24h: errors,
   };
+}
+
+function limitView(ctx: Ctx, uid: number, kind: LimitKind): UserLimitView {
+  const day = kind === 'ai' ? sgtDayKey(ctx.now()) : judgeDayKey(ctx.now());
+  return { kind, usedToday: aiUsage.get(ctx.db, uid, day), defaultLimit: defaultLimit(ctx, kind), override: getOverride(ctx, uid, kind) };
 }
 
 export function createBot(ctx: Ctx, deps: BotDeps = {}): { bot: Bot; router: Router } {
@@ -129,14 +141,48 @@ export function createBot(ctx: Ctx, deps: BotDeps = {}): { bot: Bot; router: Rou
     await h(c, args);
   };
   router.register('adm', adminGuard(async (c, args) => {
-    const [sub, id] = args;
+    const [sub, id, kindArg, amountArg, daysArg] = args;
+    const findUser = () => users.listUsers(ctx).find((x) => String(x.tgId) === id);
+    const kind = (LIMIT_KINDS as readonly string[]).includes(kindArg ?? '') ? (kindArg as LimitKind) : null;
+    const userScreen = (u: users.UserRow) => renderAdminUser(u, LIMIT_KINDS.map((k) => limitView(ctx, u.tgId, k)));
     switch (sub) {
       case undefined: return showScreen(c, renderAdmin());
       case 'inv': {
         const code = users.invite(ctx);
         return showScreen(c, renderAdminInvite(`https://t.me/${bot.botInfo.username}?start=${code}`));
       }
-      case 'users': return showScreen(c, renderAdminUsers(users.listUsers(ctx)));
+      case 'users': return showScreen(c, renderAdminUsers(users.listUsers(ctx), liveOverrideUsers(ctx)));
+      case 'u': {
+        const u = findUser();
+        return u ? showScreen(c, userScreen(u)) : router.stale(c);
+      }
+      case 'lk': {
+        const u = findUser();
+        return u && kind ? showScreen(c, renderLimitAmount(u, limitView(ctx, u.tgId, kind))) : router.stale(c);
+      }
+      case 'lv': {
+        const u = findUser();
+        const amount = amountArg === 'u' ? null : Number(amountArg);
+        if (!u || !kind || (amount != null && !(LIMIT_PRESETS as readonly number[]).includes(amount))) return router.stale(c);
+        return showScreen(c, renderLimitDuration(u, kind, amount));
+      }
+      case 'ls': {
+        const u = findUser();
+        const amount = amountArg === 'u' ? null : Number(amountArg);
+        const days = Number(daysArg);
+        if (!u || !kind || (amount != null && !(LIMIT_PRESETS as readonly number[]).includes(amount))
+          || !(LIMIT_DAYS as readonly number[]).includes(days)) return router.stale(c);
+        setOverride(ctx, u.tgId, kind, amount, days);
+        await answerCb(c, 'Limit set');
+        return showScreen(c, userScreen(u));
+      }
+      case 'lc': {
+        const u = findUser();
+        if (!u || !kind) return router.stale(c);
+        clearOverride(ctx, u.tgId, kind);
+        await answerCb(c, 'Back to the default');
+        return showScreen(c, userScreen(u));
+      }
       case 'del': {
         const u = users.listUsers(ctx).find((x) => String(x.tgId) === id);
         return u ? showScreen(c, renderAdminConfirmDelete(u)) : router.stale(c);
@@ -145,7 +191,7 @@ export function createBot(ctx: Ctx, deps: BotDeps = {}): { bot: Bot; router: Rou
         const u = users.listUsers(ctx).find((x) => String(x.tgId) === id);
         if (!u) return router.stale(c);
         users.removeUser(ctx, u.tgId);
-        return showScreen(c, renderAdminUsers(users.listUsers(ctx)));
+        return showScreen(c, renderAdminUsers(users.listUsers(ctx), liveOverrideUsers(ctx)));
       }
       case 'status': return showScreen(c, renderAdminStatus(adminStatus(ctx)));
       default: return router.stale(c);

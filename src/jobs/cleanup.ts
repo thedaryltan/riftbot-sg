@@ -6,6 +6,7 @@ import * as eventsRepo from '../db/repos/events.js';
 import * as alertsRepo from '../db/repos/alerts.js';
 import * as watchRepo from '../db/repos/watches.js';
 import { deleteExpired } from '../db/repos/invites.js';
+import { pruneExpiredOverrides } from '../services/limits.js';
 import { toSgt } from '../time.js';
 import { log } from '../log.js';
 
@@ -24,6 +25,7 @@ export async function runCleanup(ctx: Ctx, opts: { backupDir?: string } = {}): P
     watches: watchRepo.deleteEnded(db, now),
     baseline: watchRepo.pruneBaseline(db),
     sent: alertsRepo.pruneSentForGoneEvents(db),
+    limits: pruneExpiredOverrides(ctx),
   }))();
   log.info(counts, 'cleanup done');
   const path = await backupDb(db, opts.backupDir ?? join(ctx.config.dataDir, 'backups'), now);

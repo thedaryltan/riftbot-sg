@@ -125,4 +125,11 @@ CREATE TABLE judge_log (
 );
 CREATE INDEX idx_judge_log_review ON judge_log(reviewed_at, feedback);
 `,
+  // 3: per-user daily limit overrides for the assistant and Ask a Judge. daily_limit NULL = unlimited.
+  `
+CREATE TABLE user_limits (
+  user_id INTEGER NOT NULL, kind TEXT NOT NULL, daily_limit INTEGER, expires_at TEXT, set_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, kind)
+);
+`,
 ];
