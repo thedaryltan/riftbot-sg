@@ -10,6 +10,7 @@ import { searchEvents, type Ctx } from '../../services/events.js';
 import { listFavourites } from '../../services/favourites.js';
 import { getSettings } from '../../services/settings.js';
 import { DEFAULT_FILTERS, type Filters, type RiftEvent } from '../../domain/types.js';
+import { renderPickList } from './find.js';
 import { addNumberButtons, codeLabel, eventListText, RESULTS_PER_PAGE } from './results.js';
 
 /** Calendar's own filter choices, kept in ui_state separately from the search draft. */
@@ -106,7 +107,7 @@ export function renderCalendar(v: MonthView): Screen {
     }
     kb.row();
   }
-  kb.text(`Type: ${typeLabel(v.prefs.type)} ▸`, encodeCb('cal', 't'))
+  kb.text(`Type: ${typeLabel(v.prefs.type)} ▾`, encodeCb('cal', 'tp'))
     .text(`⭐ My stores: ${v.prefs.myStores ? 'on' : 'off'}`, encodeCb('cal', 'f')).row();
   const prev = first.minus({ months: 1 });
   const next = first.plus({ months: 1 });
@@ -133,6 +134,13 @@ export function renderCalendar(v: MonthView): Screen {
     lines.push('', 'Small numbers = events that day. Tap a date to see them.');
   }
   return { text: lines.join('\n'), keyboard: kb, parseMode: 'HTML' };
+}
+
+/** The calendar's Type filter as a pick list; `cal:ts:<i>` sets `CAL_TYPES[i]`. */
+export function renderCalendarTypePicker(prefs: CalendarPrefs): Screen {
+  return renderPickList('Event type', CAL_TYPES.map((t, i) => ({
+    label: t ? codeLabel(t) : 'All events', data: encodeCb('cal', 'ts', i), selected: t === prefs.type,
+  })), encodeCb('cal'));
 }
 
 export function renderCalendarDay(dayKey: string, events: RiftEvent[], page: number, prefs: CalendarPrefs): Screen {
@@ -197,6 +205,14 @@ export function registerCalendarScreens(router: Router, ctx: Ctx): void {
       case 't':
         setUi(ctx.db, uid, { cal: { ...ui.cal, ...prefs, type: nextType(prefs.type) } });
         return showMonth(c, uid, ui.cal?.month);
+      case 'tp':
+        return showScreen(c, renderCalendarTypePicker(prefs));
+      case 'ts': {
+        const i = Number(a1);
+        if (!Number.isInteger(i) || i < 0 || i >= CAL_TYPES.length) return router.stale(c);
+        setUi(ctx.db, uid, { cal: { ...ui.cal, ...prefs, type: CAL_TYPES[i] ?? null } });
+        return showMonth(c, uid, ui.cal?.month);
+      }
       case 'f':
         setUi(ctx.db, uid, { cal: { ...ui.cal, ...prefs, myStores: !prefs.myStores } });
         return showMonth(c, uid, ui.cal?.month);

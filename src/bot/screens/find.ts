@@ -27,7 +27,6 @@ const FEE = ['any', 'free', '15'] as const;
 const PICK_DAYS = 14;
 const MAX_TEXT = 100;
 
-const next = <T>(list: readonly T[], cur: T | undefined): T => list[(cur === undefined ? -1 : list.indexOf(cur)) + 1] ?? list[0]!;
 /** Index (1-based; 0 = Any) of a single selected value, or -1 when a custom multi-selection is set. */
 const pickIdx = (list: string[], sel: string[] | undefined): number =>
   !sel?.length ? 0 : sel.length === 1 && list.includes(sel[0]!) ? list.indexOf(sel[0]!) + 1 : -1;
@@ -47,6 +46,57 @@ function feeKey(f: Filters): (typeof FEE)[number] | 'custom' {
 }
 const SIZE_LABEL: Record<string, string> = { any: 'Any', '8': '< 8 registered', '16': '< 16 registered', s2: '≥ 2 spots left', s4: '≥ 4 spots left' };
 const FEE_LABEL: Record<string, string> = { any: 'Any', free: 'Free', '15': '≤ SGD 15' };
+const REG_LABEL: Record<(typeof REG)[number], string> = { any: 'Any', open: 'Open', closed: 'Closed' };
+const SPOTS_LABEL: Record<(typeof SPOTS)[number], string> = { any: 'Any', has: 'Has spots', full: 'Full' };
+
+/** One choice on a pick list: its label, the callback that applies it, and whether it is the current value. */
+export interface PickOption { label: string; data: string; selected: boolean }
+
+/** A filter's values as a list to pick from (Telegram has no dropdowns), two per row, ✓ on the current value. */
+export function renderPickList(title: string, options: PickOption[], back: string, note?: string): Screen {
+  const kb = new InlineKeyboard();
+  options.forEach((o, i) => {
+    kb.text(clip(`${o.selected ? '✓ ' : ''}${o.label}`, 40), o.data);
+    if (i % 2 === 1) kb.row();
+  });
+  if (options.length % 2 === 1) kb.row();
+  for (const b of backHomeRow(back)) kb.text(b.text, b.callback_data);
+  return { text: `<b>${esc(title)}</b>\n${note ? `${esc(note)}\n` : ''}Tap one to choose it.`, keyboard: kb.row(), parseMode: 'HTML' };
+}
+
+/** Pick-list fields on the Find panel, keyed by the `fs:o:<field>` argument. */
+export const PICK_FIELDS = ['t', 'fm', 'pf', 'rg', 'w', 'sp', 'sz', 'fe'] as const;
+export type PickField = (typeof PICK_FIELDS)[number];
+
+/** The pick list for one Find filter; each option's callback is the same `fs:<field>:<value>` tap that sets it. */
+export function renderFilterPicker(f: Filters, field: PickField): Screen {
+  const back = encodeCb('fs', 'p');
+  const fromList = (title: string, list: string[], sel: string[] | undefined, key: string) => {
+    const multi = (sel?.length ?? 0) > 1;
+    return renderPickList(title, [
+      { label: 'Any', data: encodeCb('fs', key, 0), selected: !sel?.length },
+      ...list.map((v, i) => ({ label: codeLabel(v), data: encodeCb('fs', key, i + 1), selected: !!sel?.includes(v) })),
+    ], back, multi ? 'Several are selected now; picking one replaces them.' : undefined);
+  };
+  const fromKeys = <K extends string>(title: string, keys: readonly K[], labels: Record<K, string>, cur: string, key: string) =>
+    renderPickList(title, keys.map((k) => ({ label: labels[k], data: encodeCb('fs', key, k), selected: k === cur })), back);
+  switch (field) {
+    case 't': return fromList('Event type', TYPES, f.types, 't');
+    case 'fm': return fromList('Format', FORMATS, f.formats, 'fm');
+    case 'pf': return fromList('Players', PLAYER_FORMATS, f.playerFormats, 'pf');
+    case 'rg': return fromKeys('Registration', REG, { any: 'Any', open: '🟢 Open', closed: '🔒 Closed' }, f.reg, 'rg');
+    case 'sp': return fromKeys('Spots', SPOTS, { any: 'Any', has: 'Has spots', full: '⛔ Full' }, f.spots, 'sp');
+    case 'sz': return fromKeys('Size', SIZE, SIZE_LABEL, sizeKey(f), 'sz');
+    case 'fe': return fromKeys('Fee', FEE, FEE_LABEL, feeKey(f), 'fe');
+    case 'w': {
+      const cur = 'preset' in f.when ? f.when.preset : null;
+      return renderPickList('When', [
+        ...WHEN.map((k) => ({ label: WHEN_LABEL[k], data: encodeCb('fs', 'w', k), selected: k === cur })),
+        { label: cur ? '📅 Pick dates' : `📅 ${whenLabel(f)}`, data: encodeCb('fs', 'wd'), selected: !cur },
+      ], back);
+    }
+  }
+}
 
 function listLabel(list: string[], sel: string[] | undefined): string {
   return sel?.length ? sel.map(codeLabel).join('/') : 'Any';
@@ -64,24 +114,22 @@ export function renderFindPanel(draft: Filters, resultCount: number, asOf: strin
   const size = sizeKey(f);
   const fee = feeKey(f);
   const wl = !!f.waitlistOnly;
-  const nextWhen = 'preset' in f.when ? next(WHEN, f.when.preset) : 'today';
   const kb = new InlineKeyboard()
-    .text(clip(`Type: ${listLabel(TYPES, f.types)} ▸`, 40), encodeCb('fs', 't', (pickIdx(TYPES, f.types) + 1) % (TYPES.length + 1)))
-    .text(clip(`Format: ${listLabel(FORMATS, f.formats)} ▸`, 40), encodeCb('fs', 'fm', (pickIdx(FORMATS, f.formats) + 1) % (FORMATS.length + 1))).row()
-    .text(clip(`Players: ${listLabel(PLAYER_FORMATS, f.playerFormats)} ▸`, 40), encodeCb('fs', 'pf', (pickIdx(PLAYER_FORMATS, f.playerFormats) + 1) % (PLAYER_FORMATS.length + 1)))
-    .text(`Reg.: ${f.reg === 'any' ? 'Any' : f.reg === 'open' ? 'Open' : 'Closed'} ▸`, encodeCb('fs', 'rg', next(REG, f.reg))).row()
-    .text(`When: ${whenLabel(f)} ▸`, encodeCb('fs', 'w', nextWhen))
-    .text('📅 Pick dates', encodeCb('fs', 'wd')).row()
-    .text(`Spots: ${f.spots === 'any' ? 'Any' : f.spots === 'has' ? 'Has spots' : 'Full'} ▸`, encodeCb('fs', 'sp', next(SPOTS, f.spots)))
-    .text(`Waitlist: ${wl ? 'Only ✓' : 'Any'}`, encodeCb('fs', 'wl', wl ? 0 : 1)).row()
-    .text(`Size: ${size === 'custom' ? summarizeFilters({ ...DEFAULT_FILTERS, maxRegistered: f.maxRegistered, minSpotsLeft: f.minSpotsLeft }, new Map()) : SIZE_LABEL[size]} ▸`,
-      encodeCb('fs', 'sz', size === 'custom' ? 'any' : next(SIZE, size)))
-    .text(`Fee: ${fee === 'custom' ? `≤ ${(f.maxFeeMinor! / 100).toFixed(2)}` : FEE_LABEL[fee]} ▸`, encodeCb('fs', 'fe', fee === 'custom' ? 'any' : next(FEE, fee))).row()
-    .text(`Stores: ${f.storeIds?.length ? 'My stores' : 'All'} ▸`, encodeCb('fs', 'st', f.storeIds?.length ? 'all' : 'my'))
-    .text(`Area: ${f.area === 'SG' ? 'Singapore' : 'SG + Johor'} ▸`, encodeCb('fs', 'ar', f.area === 'SG' ? 'SG_MY' : 'SG')).row()
+    .text(clip(`Type: ${listLabel(TYPES, f.types)} ▾`, 40), encodeCb('fs', 'o', 't'))
+    .text(clip(`Format: ${listLabel(FORMATS, f.formats)} ▾`, 40), encodeCb('fs', 'o', 'fm')).row()
+    .text(clip(`Players: ${listLabel(PLAYER_FORMATS, f.playerFormats)} ▾`, 40), encodeCb('fs', 'o', 'pf'))
+    .text(`Reg.: ${REG_LABEL[f.reg]} ▾`, encodeCb('fs', 'o', 'rg')).row()
+    .text(`When: ${whenLabel(f)} ▾`, encodeCb('fs', 'o', 'w'))
+    .text(`Spots: ${SPOTS_LABEL[f.spots]} ▾`, encodeCb('fs', 'o', 'sp')).row()
+    .text(`Size: ${size === 'custom' ? summarizeFilters({ ...DEFAULT_FILTERS, maxRegistered: f.maxRegistered, minSpotsLeft: f.minSpotsLeft }, new Map()) : SIZE_LABEL[size]} ▾`,
+      encodeCb('fs', 'o', 'sz'))
+    .text(`Fee: ${fee === 'custom' ? `≤ ${(f.maxFeeMinor! / 100).toFixed(2)}` : FEE_LABEL[fee]} ▾`, encodeCb('fs', 'o', 'fe')).row()
+    .text(`Waitlist: ${wl ? 'Only ✓' : 'Any'}`, encodeCb('fs', 'wl', wl ? 0 : 1))
+    .text(`Stores: ${f.storeIds?.length ? 'My stores' : 'All'} ▸`, encodeCb('fs', 'st', f.storeIds?.length ? 'all' : 'my')).row()
+    .text(`Area: ${f.area === 'SG' ? 'Singapore' : 'SG + Johor'} ▸`, encodeCb('fs', 'ar', f.area === 'SG' ? 'SG_MY' : 'SG'))
+    .text('♻ Reset', encodeCb('fs', 'reset')).row()
     .text(clip(f.text ? `🔤 Text: "${f.text}"` : '🔤 Text search', 40), encodeCb('fs', 'tx'))
     .text(clip(f.playerId ? `👤 Player: "${extras.player ?? 'unknown'}"` : '👤 Player', 40), encodeCb('fs', 'pp')).row()
-    .text('♻ Reset', encodeCb('fs', 'reset')).row()
     .text(`Show ${resultCount} results →`, encodeCb('r', 0)).row()
     .text('💾 Save as watch', encodeCb('fs', 'save')).row();
   for (const b of backHomeRow()) kb.text(b.text, b.callback_data);
@@ -198,7 +246,7 @@ export function renderDatePicker(nowIso: string, from?: string): Screen {
     if (++n % 3 === 0) kb.row();
   }
   kb.row();
-  for (const b of backHomeRow(encodeCb('fs', from ? 'wd' : 'p'))) kb.text(b.text, b.callback_data);
+  for (const b of backHomeRow(encodeCb('fs', from ? 'wd' : 'o', ...(from ? [] : ['w'])))) kb.text(b.text, b.callback_data);
   const text = from ? `📅 From ${start.setLocale('en').toFormat('ccc d LLL')}. Pick the end date:` : '📅 Pick the start date:';
   return { text, keyboard: kb.row() };
 }
@@ -236,6 +284,9 @@ export function registerFindScreens(router: Router, ctx: Ctx): void {
     const save = async (f: Filters) => { setUi(ctx.db, uid, { draft: f }); await showPanel(c, ctx, uid); };
     switch (field) {
       case 'p': return showPanel(c, ctx, uid);
+      case 'o':
+        if (!(PICK_FIELDS as readonly string[]).includes(value ?? '')) return router.stale(c);
+        return showScreen(c, renderFilterPicker(draft, value as PickField));
       case 'reset': return save(defaultDraft(ctx, uid));
       case 'tx': {
         if (value === 'x') { const f = { ...draft }; delete f.text; return save(f); }

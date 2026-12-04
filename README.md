@@ -73,23 +73,21 @@ Everything works with buttons, and screens update in place so the chat doesn't f
 - **Buttons:** each button is a **bold date** with the number of events as small raised digits, so `𝟏𝟗⁴³` means 43 events on the 19th.
 - **Days:** tap a date to list its events, then tap a number to open one. Past days and days with no events show only the date.
 - **Summary:** the text above shows the month's total, the busiest days and the days you've registered for (✓).
-- **Filters:** **Type** cycles through All, Skirmish, Nexus Night and the other types. **⭐ My stores** shows only your favourite stores.
+- **Filters:** **Type** opens a list of All, Skirmish, Nexus Night and the other types to pick from. **⭐ My stores** shows only your favourite stores.
 - **Area:** your default area from ⚙️ Settings.
 - **Months:** ◀ ▶ move between months, up to the furthest month Riot has events for. **Today** jumps back to the current month.
 
 ### Finding events
-**🔎 Find events** opens a filter panel. Tap a button to step through its options (the ▸ shows it cycles):
+**🔎 Find events** opens a filter panel. Tap a filter marked ▾ to see all its values as a list, then tap the one you want (✓ marks the current value). Buttons marked ▸ switch between two values.
 
 ```
-Type: Any ▸       Format: Any ▸
-Players: Any ▸
-Reg.: Any ▸
-When: 14 days ▸   [📅 Pick dates]
-Spots: Any ▸      Waitlist: Any
-Size: Any ▸       Fee: Any ▸
-Stores: All ▸     Area: Singapore ▸
+Type: Any ▾       Format: Any ▾
+Players: Any ▾    Reg.: Any ▾
+When: 14 days ▾   Spots: Any ▾
+Size: Any ▾       Fee: Any ▾
+Waitlist: Any     Stores: All ▸
+Area: Singapore ▸ [♻ Reset]
 [🔤 Text search]  [👤 Player]
-[♻ Reset]
 [Show 12 results →]
 [💾 Save as watch]
 ```
@@ -97,7 +95,7 @@ Stores: All ▸     Area: Singapore ▸
 The options behind each button:
 - **Type**: Nexus Night, Summoner Skirmish, Pre-Rift, Nexus Cup, Challenge Series, Learn to Play, Open Play.
 - **Format**: Constructed, Sealed, Draft. **Players**: 1v1 or 2v2.
-- **When**: Today, This weekend, 7 days, 14 days (the default), All, or pick dates.
+- **When**: Today, This weekend, 7 days, 14 days (the default), All, or 📅 Pick dates.
 - **Size**: fewer than 8 or 16 registered, or at least 2 or 4 spots left. **Fee**: Free or up to SGD 15.
 - **Stores**: all stores, or only your favourites. **Area**: Singapore, or Singapore + Johor.
 
