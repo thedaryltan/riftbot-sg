@@ -58,19 +58,21 @@ Send `/start` to get:
 Everything works with buttons, and screens update in place so the chat doesn't fill up. Shortcuts also work: `/find`, `/calendar`, `/myevents`, `/stores`, `/watches`, `/settings`, `/help`.
 
 ### Calendar
-**📅 Calendar** (or `/calendar`) shows the month at a glance:
+**📅 Calendar** (or `/calendar`) shows the month at a glance. The buttons are the calendar:
 
 ```
 📅 December 2026 · All events
- Mo  Tu  We  Th  Fr  Sa  Su
-      1   2   3   4   5   6
-      ·  12  10   9  14  18
-  7   8   9  10  11  12  13
- 11  10  12   9  15  21✓ 19
+437 upcoming events this month · busiest: Sat 19 (43), Fri 4 (42)
+✓ Yours: Sun 13
+
+[ Mo ][ Tu ][ We ][ Th ][ Fr ][ Sa ][ Su ]
+[    ][ 𝟏  ][ 𝟐  ][ 𝟑  ][ 𝟒⁴²][ 𝟓³²][ 𝟔²⁶]
+[ 𝟕¹⁶][ 𝟖²⁰][ 𝟗¹⁹][𝟏𝟎¹⁸][𝟏𝟏¹⁵][𝟏𝟐¹⁴][𝟏𝟑⁹ ]
 ```
 
-- **Counts:** the number under each day is how many events are on that day. ✓ marks days with an event you've registered for.
-- **Days:** tap a day's button to list its events, then tap a number to open one.
+- **Buttons:** each button is a **bold date** with the number of events as small raised digits, so `𝟏𝟗⁴³` means 43 events on the 19th.
+- **Days:** tap a date to list its events, then tap a number to open one. Past days and days with no events show only the date.
+- **Summary:** the text above shows the month's total, the busiest days and the days you've registered for (✓).
 - **Filters:** **Type** cycles through All, Skirmish, Nexus Night and the other types. **⭐ My stores** shows only your favourite stores.
 - **Area:** your default area from ⚙️ Settings.
 - **Months:** ◀ ▶ move between months, up to the furthest month Riot has events for. **Today** jumps back to the current month.

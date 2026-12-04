@@ -9,7 +9,7 @@ import { markRegistered } from '../../src/services/registrations.js';
 import { updateSettings } from '../../src/services/settings.js';
 import { renderHome } from '../../src/bot/screens/home.js';
 import {
-  byDay, nextType, renderCalendar, renderCalendarDay, renderGrid, CAL_TYPES, DEFAULT_CAL, type MonthView,
+  boldDigits, byDay, dayLabel, nextType, renderCalendar, renderCalendarDay, superscript, CAL_TYPES, DEFAULT_CAL, type MonthView,
 } from '../../src/bot/screens/calendar.js';
 import { SGT } from '../../src/time.js';
 
@@ -32,34 +32,40 @@ function view(events = [mkEvent('a')], over: Partial<MonthView> = {}): MonthView
 }
 
 describe('calendar rendering', () => {
-  test('grid lines up under weekdays, shows counts and marks your days', () => {
+  test('day labels: bold date with raised event count', () => {
+    expect(boldDigits(19)).toBe('𝟏𝟗');
+    expect(superscript(43)).toBe('⁴³');
+    expect(dayLabel(19, 43)).toBe('𝟏𝟗⁴³');
+    expect(dayLabel(7, 0)).toBe('𝟕');
+  });
+
+  test('buttons form a Mon–Sun month grid; only upcoming days with events open a day', () => {
     const evs = [
+      mkEvent('past', { startsAt: sgt('2026-12-01T19:00') }),
       mkEvent('a', { startsAt: sgt('2026-12-04T19:00') }),
       mkEvent('b', { startsAt: sgt('2026-12-04T20:00') }),
       mkEvent('c', { startsAt: sgt('2026-12-13T12:00') }),
     ];
-    const g = renderGrid(view(evs, { mine: new Set(['2026-12-13']) })).split('\n');
-    expect(g[0]).toBe(' Mo  Tu  We  Th  Fr  Sa  Su');
-    // 1 Dec 2026 is a Tuesday: first week row starts with one blank column.
-    expect(g[1]).toBe('      1   2   3   4   5   6');
-    expect(g[2]).toBe('      ·   ·   ·   2   ·   ·');
-    expect(g[4]!.endsWith('  1✓')).toBe(true); // Sun 13 Dec: 1 event, yours
-    for (const line of g) expect(line.length).toBeLessThanOrEqual(28);
-  });
-
-  test('past days show no count and get no button; only days with events get buttons', () => {
-    const evs = [mkEvent('past', { startsAt: sgt('2026-12-01T19:00') }), mkEvent('a', { startsAt: sgt('2026-12-05T19:00') })];
-    const s = renderCalendar(view(evs));
-    const days = buttons(s.keyboard).filter((b) => b.callback_data?.startsWith('cal:d:'));
-    expect(days.map((b) => [b.text, b.callback_data])).toEqual([['5', 'cal:d:20261205:0']]);
-    expect(s.text).toContain('<pre>');
-    expect(s.text).toContain('1 upcoming event.');
+    const s = renderCalendar(view(evs, { mine: new Set(['2026-12-13']) }));
+    const rows = s.keyboard.inline_keyboard.map((r: any[]) => r.map((b) => b.text));
+    expect(rows[0]).toEqual(['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']);
+    // 1 Dec 2026 is a Tuesday; the 1st is past, so no count.
+    expect(rows[1]).toEqual([' ', '𝟏', '𝟐', '𝟑', '𝟒²', '𝟓', '𝟔']);
+    expect(rows[2]!.at(-1)).toBe('𝟏𝟑¹');
+    for (const r of rows.slice(1, 6)) expect(r).toHaveLength(7);
+    const open = s.keyboard.inline_keyboard.flat().filter((b: any) => b.callback_data.startsWith('cal:d:'));
+    expect(open.map((b: any) => b.callback_data)).toEqual(['cal:d:20261204:0', 'cal:d:20261213:0']);
+    expect(s.keyboard.inline_keyboard.flat().find((b: any) => b.text === '𝟏')!.callback_data).toBe('cal:x');
+    expect(s.text).toContain('3 upcoming events this month · busiest: Fri 4 (2), Sun 13 (1)');
+    expect(s.text).toContain('✓ Yours: Sun 13');
+    expect(s.text).toContain('Small numbers = events that day');
+    expect(s.text).not.toContain('<pre>');
   });
 
   test('navigation buttons, filters and callback sizes', () => {
     const s = renderCalendar(view([mkEvent('a')], { hasPrev: true, hasNext: true }));
     const labels = buttons(s.keyboard).map((b) => b.text);
-    expect(labels).toEqual(expect.arrayContaining(['◀ Nov', 'Today', 'Jan ▶', 'Type: All events', '⭐ My stores: off', '🏠 Home']));
+    expect(labels).toEqual(expect.arrayContaining(['◀ Nov', 'Today', 'Jan ▶', 'Type: All events ▸', '⭐ My stores: off', '🏠 Home']));
     for (const b of buttons(s.keyboard)) expect(Buffer.byteLength(b.callback_data!)).toBeLessThanOrEqual(64);
     const none = renderCalendar(view([], { hasPrev: false, hasNext: false }));
     expect(buttons(none.keyboard).map((b) => b.text)).not.toContain('◀ Nov');
@@ -108,17 +114,17 @@ describe('calendar through the bot', () => {
     const t = makeBot(); seed(t);
     await t.send(t.cb(1, 'cal'));
     let p = last(t.calls);
-    expect(p.text).toContain('2 upcoming events'); // Johor event excluded by default area SG
+    expect(p.text).toContain('2 upcoming events this month'); // Johor event excluded by default area SG
     expect(buttons(p.reply_markup).map((b) => b.callback_data)).toContain('cal:d:20261205:0');
 
     updateSettings(t.ctx, 1, { defaultArea: 'SG_MY' });
     await t.send(t.cb(1, 'cal'));
-    expect(last(t.calls).text).toContain('3 upcoming events');
+    expect(last(t.calls).text).toContain('3 upcoming events this month');
 
     await t.send(t.cb(1, 'cal:t')); // → Skirmish
     p = last(t.calls);
     expect(p.text).toContain('Skirmish');
-    expect(p.text).toContain('1 upcoming event.');
+    expect(p.text).toContain('1 upcoming event this month');
     expect(getUi(t.ctx.db, 1).cal?.type).toBe('SUMMONER_SKIRMISH');
 
     await t.send(t.cb(1, 'cal:t')); // → Nexus Night
@@ -126,7 +132,7 @@ describe('calendar through the bot', () => {
     expect(last(t.calls).text).toContain('no favourite stores');
     addFavourite(t.ctx, 1, 's2');
     await t.send(t.cb(1, 'cal'));
-    expect(last(t.calls).text).toContain('1 upcoming event.');
+    expect(last(t.calls).text).toContain('1 upcoming event this month');
   });
 
   test('months clamp to the event range, and day view shows that day only', async () => {
@@ -142,7 +148,7 @@ describe('calendar through the bot', () => {
 
     markRegistered(t.ctx, 1, 'sk');
     await t.send(t.cb(1, 'cal:now'));
-    expect(last(t.calls).text).toContain('2✓');
+    expect(last(t.calls).text).toContain('✓ Yours: Sat 5');
 
     await t.send(t.cb(1, 'cal:d:20261205:0'));
     p = last(t.calls);
@@ -150,6 +156,13 @@ describe('calendar through the bot', () => {
     expect(p.text).toContain('2 events');
     expect(buttons(p.reply_markup).filter((b) => b.callback_data?.startsWith('e:')).map((b) => b.callback_data))
       .toEqual(['e:sk', 'e:nn']);
+  });
+
+  test('weekday, blank and empty-day buttons do nothing', async () => {
+    const t = makeBot(); seed(t);
+    await t.send(t.cb(1, 'cal:x'));
+    expect(screens(t.calls)).toHaveLength(0);
+    expect(t.calls.filter((c) => c.method === 'answerCallbackQuery')).toHaveLength(1);
   });
 
   test('bad callback data goes to the stale handler', async () => {

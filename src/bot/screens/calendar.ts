@@ -70,48 +70,43 @@ export interface MonthView {
   noFavourites: boolean;
 }
 
-const pad = (s: string, w: number) => s.padStart(w, ' ');
-
-/** The monospace grid: a row of day numbers, then a row of counts (✓ marks your events). */
-export function renderGrid(v: MonthView): string {
-  const lines = [' Mo  Tu  We  Th  Fr  Sa  Su'];
-  const first = v.month.startOf('month');
-  const lead = first.weekday - 1; // Monday = 1
-  const dim = first.daysInMonth ?? 30;
-  for (let start = 1 - lead; start <= dim; start += 7) {
-    let nums = '';
-    let counts = '';
-    for (let i = 0; i < 7; i++) {
-      const d = start + i;
-      if (d < 1 || d > dim) { nums += '    '; counts += '    '; continue; }
-      const day = first.set({ day: d });
-      const key = day.toFormat('yyyy-MM-dd');
-      const n = day < v.today ? 0 : (v.days.get(key)?.length ?? 0);
-      nums += pad(String(d), 3) + ' ';
-      const c = n > 0 ? String(n) : '·';
-      counts += pad(c, 3) + (n > 0 && v.mine.has(key) ? '✓' : ' ');
-    }
-    lines.push(nums.trimEnd(), counts.trimEnd());
-  }
-  return lines.join('\n');
+const SUP = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+/** Small raised digits, e.g. 43 → "⁴³". */
+export function superscript(n: number): string {
+  return String(n).split('').map((d) => SUP[Number(d)]).join('');
 }
+/** Mathematical bold digits, e.g. 19 → "𝟏𝟗". */
+export function boldDigits(n: number): string {
+  return String(n).split('').map((d) => String.fromCodePoint(0x1d7ce + Number(d))).join('');
+}
+/** Day button label: bold date plus raised event count (count omitted when 0). */
+export function dayLabel(day: number, count: number): string {
+  return boldDigits(day) + (count > 0 ? superscript(count) : '');
+}
+
+const NOOP = encodeCb('cal', 'x');
+const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
 export function renderCalendar(v: MonthView): Screen {
   const kb = new InlineKeyboard();
   const first = v.month.startOf('month');
   const dim = first.daysInMonth ?? 30;
-  const dayKeys: string[] = [];
-  for (let d = 1; d <= dim; d++) {
-    const day = first.set({ day: d });
-    if (day < v.today) continue;
-    if (v.days.get(day.toFormat('yyyy-MM-dd'))?.length) dayKeys.push(day.toFormat('yyyyMMdd'));
+  const key = (d: number) => first.set({ day: d }).toFormat('yyyy-MM-dd');
+  const upcoming = (d: number) => (first.set({ day: d }) < v.today ? 0 : (v.days.get(key(d))?.length ?? 0));
+
+  for (const w of WEEKDAYS) kb.text(w, NOOP);
+  kb.row();
+  const lead = first.weekday - 1; // Monday = 1
+  for (let start = 1 - lead; start <= dim; start += 7) {
+    for (let i = 0; i < 7; i++) {
+      const d = start + i;
+      if (d < 1 || d > dim) { kb.text(' ', NOOP); continue; }
+      const n = upcoming(d);
+      kb.text(dayLabel(d, n), n > 0 ? encodeCb('cal', 'd', first.set({ day: d }).toFormat('yyyyMMdd'), 0) : NOOP);
+    }
+    kb.row();
   }
-  dayKeys.forEach((k, i) => {
-    kb.text(String(Number(k.slice(6))), encodeCb('cal', 'd', k, 0));
-    if ((i + 1) % 7 === 0) kb.row();
-  });
-  if (dayKeys.length % 7 !== 0) kb.row();
-  kb.text(`Type: ${typeLabel(v.prefs.type)}`, encodeCb('cal', 't'))
+  kb.text(`Type: ${typeLabel(v.prefs.type)} ▸`, encodeCb('cal', 't'))
     .text(`⭐ My stores: ${v.prefs.myStores ? 'on' : 'off'}`, encodeCb('cal', 'f')).row();
   const prev = first.minus({ months: 1 });
   const next = first.plus({ months: 1 });
@@ -120,13 +115,24 @@ export function renderCalendar(v: MonthView): Screen {
   if (v.hasNext) kb.text(`${next.toFormat('LLL')} ▶`, encodeCb('cal', 'm', next.toFormat('yyyyMM')));
   kb.row().text('🏠 Home', encodeCb('home'));
 
-  const total = dayKeys.reduce((n, k) => n + (v.days.get(`${k.slice(0, 4)}-${k.slice(4, 6)}-${k.slice(6)}`)?.length ?? 0), 0);
+  const days = Array.from({ length: dim }, (_, i) => i + 1).map((d) => ({ d, n: upcoming(d) }));
+  const total = days.reduce((sum, x) => sum + x.n, 0);
+  const dayName = (d: number) => first.set({ day: d }).toFormat('ccc d');
   const head = `📅 <b>${esc(first.toFormat('LLLL yyyy'))}</b> · ${esc(typeLabel(v.prefs.type))}${v.prefs.myStores ? ' · ⭐ my stores' : ''}`;
-  let foot: string;
-  if (v.noFavourites) foot = 'You have no favourite stores yet. Star stores under 🏪 Stores, or turn ⭐ My stores off.';
-  else if (total === 0) foot = 'No upcoming events this month for these filters.';
-  else foot = `${total} upcoming event${total === 1 ? '' : 's'}. Number under each day = events · ✓ = one of yours.\nTap a day to see its events.`;
-  return { text: `${head}\n<pre>${esc(renderGrid(v))}</pre>\n${foot}`, keyboard: kb, parseMode: 'HTML' };
+  const lines = [head];
+  if (v.noFavourites) {
+    lines.push('You have no favourite stores yet. Star stores under 🏪 Stores, or turn ⭐ My stores off.');
+  } else if (total === 0) {
+    lines.push('No upcoming events this month for these filters.');
+  } else {
+    const busiest = days.filter((x) => x.n > 0).sort((a, b) => b.n - a.n || a.d - b.d).slice(0, 2)
+      .map((x) => `${dayName(x.d)} (${x.n})`);
+    lines.push(`${total} upcoming event${total === 1 ? '' : 's'} this month · busiest: ${busiest.join(', ')}`);
+    const mine = days.filter((x) => x.n > 0 && v.mine.has(key(x.d))).map((x) => dayName(x.d));
+    if (mine.length) lines.push(`✓ Yours: ${mine.join(', ')}`);
+    lines.push('', 'Small numbers = events that day. Tap a date to see them.');
+  }
+  return { text: lines.join('\n'), keyboard: kb, parseMode: 'HTML' };
 }
 
 export function renderCalendarDay(dayKey: string, events: RiftEvent[], page: number, prefs: CalendarPrefs): Screen {
@@ -181,6 +187,8 @@ export function registerCalendarScreens(router: Router, ctx: Ctx): void {
     switch (action) {
       case undefined:
         return showMonth(c, uid, ui.cal?.month);
+      case 'x':
+        return; // weekday header, blank or event-less day: nothing to open
       case 'now':
         return showMonth(c, uid);
       case 'm':
