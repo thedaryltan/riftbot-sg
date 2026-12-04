@@ -4,7 +4,7 @@
  * - Markdown headings (`#`..`######`) start a section; a leading rule number in the heading ("103.2 Playing cards")
  *   becomes the section number.
  * - In every kind except cards, a line that starts with a rule number also starts a section: "103.", "103.2",
- *   "103.2.a", "1.4". A bare one- or two-digit number ("2 Might") does not, so card text and lists stay in place.
+ *   "103.2.a", "103.2.b.1", "1.4", at any depth. A bare one- or two-digit number ("2 Might") does not, so card text and lists stay in place.
  * - In a cards document without headings, each blank-line-separated block is one card, named by its first line.
  * - Sections longer than MAX_SECTION are split into parts marked "(cont.)".
  */
@@ -23,9 +23,9 @@ export const MAX_SECTION = 4000;
 const MAX_HEADING = 200;
 
 const MD_HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
-// "103." / "103.2" / "103.2.a" / "1.4b" followed by text. A bare number needs three digits.
-const RULE_LINE = /^(\d{3}|\d+(?:\.\d+)+(?:\.?[a-z])?)\.?\s+(\S.*)$/;
-const NUM_PREFIX = /^(\d+(?:\.\d+)*(?:\.?[a-z])?)\.?\s+(\S.*)$/;
+// "103." / "103.2" / "103.2.a" / "103.2.b.1" / "359.3.e.14.c" / "1.4b" followed by text. A bare number needs three digits.
+const RULE_LINE = /^(\d{3}|\d+(?:\.(?:\d+|[a-z]{1,2}))+[a-z]?)\.?\s+(\S.*)$/;
+const NUM_PREFIX = /^(\d+(?:\.(?:\d+|[a-z]{1,2}))*[a-z]?)\.?\s+(\S.*)$/;
 
 const depthOf = (num: string) => num.split('.').filter(Boolean).length;
 

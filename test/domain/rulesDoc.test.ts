@@ -23,6 +23,13 @@ describe('parseDocument', () => {
     expect(s[4]!.body).toContain('Pay 2 Energy'); // "2 Energy" is not a rule number
   });
 
+  test('deep rule numbers (103.2.b.1, 359.3.e.14.c) get their own sections', () => {
+    const text = ['103.2.b. Domain Identity.', '103.2.b.1. Cards must abide by it.', '359.3.e.14.c. A deep rule.', '701.1.a.1. Another.'].join('\n');
+    const s = parseDocument(text, 'rules');
+    expect(s.map((x) => [x.number, x.depth])).toEqual([['103.2.b', 3], ['103.2.b.1', 4], ['359.3.e.14.c', 5], ['701.1.a.1', 4]]);
+    expect(parseDocument('## 103.2.b.1 Heading', 'rules')[0]!.number).toBe('103.2.b.1');
+  });
+
   test('markdown headings start sections and keep a leading rule number', () => {
     const s = parseDocument('# Tournament Rules\nIntro text\n## 3.4 Slow play\nWarnings apply.\n### Glossary\nMight: power', 'tournament');
     expect(s.map((x) => [x.number, x.heading, x.depth])).toEqual([

@@ -93,8 +93,8 @@ export function buildJudgeTools(ctx: Ctx, t: Trace) {
     }),
     betaZodTool({
       name: 'open_section',
-      description: 'Opens a rule section by number (e.g. "103" or "103.2.a"), with its sub-sections.',
-      inputSchema: z.object({ number: z.string().regex(/^\d+(\.\d+)*(\.?[a-z])?\.?$/, 'A rule number such as 103.2 or 103.2.a') }),
+      description: 'Opens a rule section by number (e.g. "103", "103.2.a" or "103.2.b.1"), with its sub-sections.',
+      inputSchema: z.object({ number: z.string().regex(/^\d+(\.(\d+|[a-z]{1,2}))*[a-z]?\.?$/, 'A rule number such as 103.2, 103.2.a or 103.2.b.1') }),
       run: ({ number }) => {
         t.searches.push(`open_section: ${number}`);
         const secs = judgeRepo.sectionsByNumber(ctx.db, number, OPEN_LIMIT);
