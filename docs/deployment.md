@@ -48,6 +48,7 @@ Unofficial Riftbound event finder for Singapore. Invite-only. Not affiliated wit
 
 ```
 find - Find events
+calendar - Event calendar
 myevents - My registered events
 stores - Browse stores
 watches - My watches

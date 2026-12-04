@@ -29,6 +29,7 @@ It covers what the [official event portal](https://playriftbound.com/en-US/event
 | | Feature | Details |
 |---|---|---|
 | 🔎 | **Event search** | Filter by event type, format (Constructed/Sealed/Draft), 1v1/2v2, date, registration (open/closed), spots (has spots/full), waitlist, player count, fee, store and area. Text search covers event names, store names and addresses. |
+| 📅 | **Calendar** | A month view showing how many events are on each day, with ✓ on days you've registered for. Filter by event type or your favourite stores, and tap a day to see its events. |
 | 👥 | **Player lists and player search** | See who's registered or waitlisted for an event, as `name#tag`. Search for a player to see which events they've signed up for. |
 | 🏪 | **Stores** | Browse about 160 Singapore stores, star your favourites, and see each store's upcoming events. |
 | 🔔 | **Watches** | Get an alert when a store or a saved search gets a **new event**, when a full event gets a **free spot**, or when a closed event **opens registration**. |
@@ -49,12 +50,30 @@ Ask the admin for an invite link (`t.me/<bot>?start=<code>`), open it, and tap *
 Send `/start` to get:
 
 ```
-🔎 Find events   🗓 My events
-🏪 Stores        🔔 My watches
-⚙️ Settings
+🔎 Find events   📅 Calendar
+🗓 My events     🏪 Stores
+🔔 My watches    ⚙️ Settings
 ```
 
-Everything works with buttons, and screens update in place so the chat doesn't fill up. Shortcuts also work: `/find`, `/myevents`, `/stores`, `/watches`, `/settings`, `/help`.
+Everything works with buttons, and screens update in place so the chat doesn't fill up. Shortcuts also work: `/find`, `/calendar`, `/myevents`, `/stores`, `/watches`, `/settings`, `/help`.
+
+### Calendar
+**📅 Calendar** (or `/calendar`) shows the month at a glance:
+
+```
+📅 December 2026 · All events
+ Mo  Tu  We  Th  Fr  Sa  Su
+      1   2   3   4   5   6
+      ·  12  10   9  14  18
+  7   8   9  10  11  12  13
+ 11  10  12   9  15  21✓ 19
+```
+
+- **Counts:** the number under each day is how many events are on that day. ✓ marks days with an event you've registered for.
+- **Days:** tap a day's button to list its events, then tap a number to open one.
+- **Filters:** **Type** cycles through All, Skirmish, Nexus Night and the other types. **⭐ My stores** shows only your favourite stores.
+- **Area:** your default area from ⚙️ Settings.
+- **Months:** ◀ ▶ move between months, up to the furthest month Riot has events for. **Today** jumps back to the current month.
 
 ### Finding events
 **🔎 Find events** opens a filter panel. Tap a button to step through its options (the ▸ shows it cycles):

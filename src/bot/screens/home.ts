@@ -4,9 +4,9 @@ import type { Screen } from '../ui.js';
 
 export function renderHome(): Screen {
   const keyboard = new InlineKeyboard()
-    .text('🔎 Find events', encodeCb('f')).text('🗓 My events', encodeCb('me')).row()
-    .text('🏪 Stores', encodeCb('sts')).text('🔔 My watches', encodeCb('w')).row()
-    .text('⚙️ Settings', encodeCb('s'));
+    .text('🔎 Find events', encodeCb('f')).text('📅 Calendar', encodeCb('cal')).row()
+    .text('🗓 My events', encodeCb('me')).text('🏪 Stores', encodeCb('sts')).row()
+    .text('🔔 My watches', encodeCb('w')).text('⚙️ Settings', encodeCb('s'));
   return { text: '🏠 Riftbound Singapore\nWhat would you like to do?', keyboard };
 }
 
@@ -14,6 +14,7 @@ export const HELP_TEXT = [
   'Riftbound SG finds Singapore Riftbound events.',
   '',
   '/find - search events',
+  '/calendar - month view of upcoming events',
   '/myevents - your registrations and reminders',
   '/stores - browse stores',
   '/watches - your alerts',

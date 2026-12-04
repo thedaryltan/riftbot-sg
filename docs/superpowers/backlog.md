@@ -30,4 +30,7 @@
 - Who can ask: all invited users? A separate daily limit from the assistant?
 - How answers are worded: confidence, when to say "ask a floor judge".
 
-## Calendar view: in design (2026-12-04)
+## Calendar view: built (2026-12-04)
+A 📅 Calendar on the Home menu (and `/calendar`) shows a month grid with event counts per day and ✓ on your registered days. It has its own Type and ⭐ My stores filters, separate from search, and uses the default area. Tap a day to list its events. It's built as an in-chat grid made of text and buttons.
+
+**Possible later:** a Telegram Mini App calendar with event names in the cells. That needs a public HTTPS endpoint for the Pi, such as a Cloudflare Tunnel.

@@ -7,6 +7,8 @@ export interface UiState {
   page?: number;
   lastQuery?: Filters;
   storeQuery?: string;
+  /** Calendar's own filters and last viewed month (yyyyMM). */
+  cal?: { type: string | null; myStores: boolean; month?: string };
 }
 
 export function getUi(db: Db, userId: number): UiState {

@@ -1,0 +1,163 @@
+import { describe, expect, test, vi } from 'vitest';
+import { DateTime } from 'luxon';
+import { makeBot } from './helpers.js';
+import { mkEvent, NOW } from '../jobs/helpers.js';
+import * as eventsRepo from '../../src/db/repos/events.js';
+import { getUi } from '../../src/db/repos/uiState.js';
+import { addFavourite } from '../../src/services/favourites.js';
+import { markRegistered } from '../../src/services/registrations.js';
+import { updateSettings } from '../../src/services/settings.js';
+import { renderHome } from '../../src/bot/screens/home.js';
+import {
+  byDay, nextType, renderCalendar, renderCalendarDay, renderGrid, CAL_TYPES, DEFAULT_CAL, type MonthView,
+} from '../../src/bot/screens/calendar.js';
+import { SGT } from '../../src/time.js';
+
+vi.mock('../../src/log.js', () => ({ log: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
+
+const screens = (calls: any[]) => calls.filter((c) => c.method === 'sendMessage' || c.method === 'editMessageText');
+const last = (calls: any[]) => screens(calls).at(-1)!.payload;
+const buttons = (kb: any): { text: string; callback_data?: string }[] => kb.inline_keyboard.flat();
+
+// NOW = Wed 2 Dec 2026 08:00 SGT.
+const sgt = (iso: string) => DateTime.fromISO(iso, { zone: SGT }).toUTC().toISO()!;
+
+function view(events = [mkEvent('a')], over: Partial<MonthView> = {}): MonthView {
+  return {
+    month: DateTime.fromISO('2026-12-01', { zone: SGT }),
+    today: DateTime.fromISO('2026-12-02', { zone: SGT }),
+    days: byDay(events), mine: new Set(), prefs: DEFAULT_CAL,
+    hasPrev: false, hasNext: true, noFavourites: false, ...over,
+  };
+}
+
+describe('calendar rendering', () => {
+  test('grid lines up under weekdays, shows counts and marks your days', () => {
+    const evs = [
+      mkEvent('a', { startsAt: sgt('2026-12-04T19:00') }),
+      mkEvent('b', { startsAt: sgt('2026-12-04T20:00') }),
+      mkEvent('c', { startsAt: sgt('2026-12-13T12:00') }),
+    ];
+    const g = renderGrid(view(evs, { mine: new Set(['2026-12-13']) })).split('\n');
+    expect(g[0]).toBe(' Mo  Tu  We  Th  Fr  Sa  Su');
+    // 1 Dec 2026 is a Tuesday: first week row starts with one blank column.
+    expect(g[1]).toBe('      1   2   3   4   5   6');
+    expect(g[2]).toBe('      ·   ·   ·   2   ·   ·');
+    expect(g[4]!.endsWith('  1✓')).toBe(true); // Sun 13 Dec: 1 event, yours
+    for (const line of g) expect(line.length).toBeLessThanOrEqual(28);
+  });
+
+  test('past days show no count and get no button; only days with events get buttons', () => {
+    const evs = [mkEvent('past', { startsAt: sgt('2026-12-01T19:00') }), mkEvent('a', { startsAt: sgt('2026-12-05T19:00') })];
+    const s = renderCalendar(view(evs));
+    const days = buttons(s.keyboard).filter((b) => b.callback_data?.startsWith('cal:d:'));
+    expect(days.map((b) => [b.text, b.callback_data])).toEqual([['5', 'cal:d:20261205:0']]);
+    expect(s.text).toContain('<pre>');
+    expect(s.text).toContain('1 upcoming event.');
+  });
+
+  test('navigation buttons, filters and callback sizes', () => {
+    const s = renderCalendar(view([mkEvent('a')], { hasPrev: true, hasNext: true }));
+    const labels = buttons(s.keyboard).map((b) => b.text);
+    expect(labels).toEqual(expect.arrayContaining(['◀ Nov', 'Today', 'Jan ▶', 'Type: All events', '⭐ My stores: off', '🏠 Home']));
+    for (const b of buttons(s.keyboard)) expect(Buffer.byteLength(b.callback_data!)).toBeLessThanOrEqual(64);
+    const none = renderCalendar(view([], { hasPrev: false, hasNext: false }));
+    expect(buttons(none.keyboard).map((b) => b.text)).not.toContain('◀ Nov');
+    expect(none.text).toContain('No upcoming events this month');
+  });
+
+  test('type filter cycles through all types and back to All', () => {
+    let t: string | null = null;
+    const seen: (string | null)[] = [];
+    for (let i = 0; i < CAL_TYPES.length; i++) { t = nextType(t); seen.push(t); }
+    expect(seen.at(-1)).toBeNull();
+    expect(new Set(seen).size).toBe(CAL_TYPES.length);
+  });
+
+  test('day view lists events 5 per page with numbered buttons and back to the month', () => {
+    const evs = Array.from({ length: 7 }, (_, i) => mkEvent(`d${i}`, { name: `Day event ${i}` }));
+    const s = renderCalendarDay('20261204', evs, 1, DEFAULT_CAL);
+    expect(s.text).toContain('Friday 4 December');
+    expect(s.text).toContain('7 events · page 2/2');
+    expect(s.text).toContain('Day event 6');
+    const b = buttons(s.keyboard);
+    expect(b.filter((x) => x.callback_data?.startsWith('e:')).map((x) => x.text)).toEqual(['6', '7']);
+    expect(b.find((x) => x.text === '⬅ Calendar')!.callback_data).toBe('cal:m:202612');
+    expect(b.find((x) => x.text === '◀ Prev')!.callback_data).toBe('cal:d:20261204:0');
+  });
+});
+
+describe('calendar through the bot', () => {
+  function seed(t: ReturnType<typeof makeBot>) {
+    eventsRepo.upsertEvents(t.ctx.db, [
+      mkEvent('sk', { type: 'SUMMONER_SKIRMISH', startsAt: sgt('2026-12-05T13:00') }),
+      mkEvent('nn', { type: 'NEXUS_NIGHT', startsAt: sgt('2026-12-05T19:30'), storeId: 's2', storeName: 'Abyss' }),
+      mkEvent('jan', { startsAt: sgt('2027-01-09T13:00') }),
+      mkEvent('jb', { startsAt: sgt('2026-12-06T13:00'), country: 'MY' }),
+    ], NOW);
+  }
+
+  test('home menu has a Calendar button and /calendar opens it', async () => {
+    expect(buttons(renderHome().keyboard).find((b) => b.text === '📅 Calendar')!.callback_data).toBe('cal');
+    const t = makeBot(); seed(t);
+    await t.send(t.msg(1, '/calendar'));
+    expect(last(t.calls).text).toContain('December 2026');
+  });
+
+  test('month view uses the default area, type filter and my-stores filter', async () => {
+    const t = makeBot(); seed(t);
+    await t.send(t.cb(1, 'cal'));
+    let p = last(t.calls);
+    expect(p.text).toContain('2 upcoming events'); // Johor event excluded by default area SG
+    expect(buttons(p.reply_markup).map((b) => b.callback_data)).toContain('cal:d:20261205:0');
+
+    updateSettings(t.ctx, 1, { defaultArea: 'SG_MY' });
+    await t.send(t.cb(1, 'cal'));
+    expect(last(t.calls).text).toContain('3 upcoming events');
+
+    await t.send(t.cb(1, 'cal:t')); // → Skirmish
+    p = last(t.calls);
+    expect(p.text).toContain('Skirmish');
+    expect(p.text).toContain('1 upcoming event.');
+    expect(getUi(t.ctx.db, 1).cal?.type).toBe('SUMMONER_SKIRMISH');
+
+    await t.send(t.cb(1, 'cal:t')); // → Nexus Night
+    await t.send(t.cb(1, 'cal:f')); // my stores on, no favourites
+    expect(last(t.calls).text).toContain('no favourite stores');
+    addFavourite(t.ctx, 1, 's2');
+    await t.send(t.cb(1, 'cal'));
+    expect(last(t.calls).text).toContain('1 upcoming event.');
+  });
+
+  test('months clamp to the event range, and day view shows that day only', async () => {
+    const t = makeBot(); seed(t);
+    await t.send(t.cb(1, 'cal:m:202701'));
+    let p = last(t.calls);
+    expect(p.text).toContain('January 2027');
+    expect(buttons(p.reply_markup).map((b) => b.text)).not.toContain('Feb ▶');
+    await t.send(t.cb(1, 'cal:m:203001')); // beyond the last event → clamped
+    expect(last(t.calls).text).toContain('January 2027');
+    await t.send(t.cb(1, 'cal:m:202001')); // before this month → clamped
+    expect(last(t.calls).text).toContain('December 2026');
+
+    markRegistered(t.ctx, 1, 'sk');
+    await t.send(t.cb(1, 'cal:now'));
+    expect(last(t.calls).text).toContain('2✓');
+
+    await t.send(t.cb(1, 'cal:d:20261205:0'));
+    p = last(t.calls);
+    expect(p.text).toContain('Saturday 5 December');
+    expect(p.text).toContain('2 events');
+    expect(buttons(p.reply_markup).filter((b) => b.callback_data?.startsWith('e:')).map((b) => b.callback_data))
+      .toEqual(['e:sk', 'e:nn']);
+  });
+
+  test('bad callback data goes to the stale handler', async () => {
+    const t = makeBot(); seed(t);
+    for (const d of ['cal:m:xx', 'cal:d:2026', 'cal:d:20261305:0', 'cal:zz']) {
+      await t.send(t.cb(1, d));
+      expect(t.calls.some((c) => c.method === 'answerCallbackQuery' && /No longer available/.test(c.payload?.text ?? ''))).toBe(true);
+      t.calls.length = 0;
+    }
+  });
+});

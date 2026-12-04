@@ -22,6 +22,7 @@ import { registerWatchScreens } from './screens/watches.js';
 import { registerSettingsScreens } from './screens/settings.js';
 import { registerAlertScreens } from './screens/alerts.js';
 import { registerAssistant } from './screens/ai.js';
+import { registerCalendarScreens } from './screens/calendar.js';
 import type { AssistantDeps } from '../ai/assistant.js';
 import { renderHome, renderHelp } from './screens/home.js';
 import {
@@ -36,7 +37,7 @@ export interface BotDeps {
 }
 
 const SHORTCUTS: Record<string, string> = {
-  find: 'f', myevents: 'me', stores: 'sts', watches: 'w', settings: 's',
+  find: 'f', calendar: 'cal', myevents: 'me', stores: 'sts', watches: 'w', settings: 's',
 };
 
 export function adminStatus(ctx: Ctx): AdminStatus {
@@ -109,6 +110,7 @@ export function createBot(ctx: Ctx, deps: BotDeps = {}): { bot: Bot; router: Rou
   });
   registerFindScreens(router, ctx);
   registerResultsScreens(router, ctx);
+  registerCalendarScreens(router, ctx);
   registerEventScreens(router, ctx);
   registerPlayerScreens(router, ctx);
   registerStoreScreens(router, ctx);
