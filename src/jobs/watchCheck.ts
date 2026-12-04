@@ -20,14 +20,23 @@ const armedState = new WeakMap<object, Map<number, boolean>>();
 /** Stand-in "before" for spotAlert: full. */
 const FULL = { registered: 1, capacity: 1 };
 
+/** Request budget (spec §5.4): events this far out are polled at most every FAR_INTERVAL_MS. */
+const FAR_MS = 7 * 24 * 3600_000;
+const FAR_INTERVAL_MS = 30 * 60_000;
+/** Per ctx: when each watched event was last polled (ms). In memory only; a restart polls once more. */
+const lastPolled = new WeakMap<object, Map<string, number>>();
+
 /**
- * One detail request per distinct event under an active spot or reg_open watch, sequentially.
+ * One detail request per distinct event under an active spot or reg_open watch, sequentially. Events
+ * starting more than 7 days out are polled at most every 30 minutes.
  * Ends watches whose event has started or vanished, and reg_open watches once they fire.
  */
 export async function runWatchCheck(ctx: Ctx, sink: AlertSink): Promise<void> {
   const { db } = ctx;
   const armed = armedState.get(ctx) ?? new Map<number, boolean>();
   armedState.set(ctx, armed);
+  const polled = lastPolled.get(ctx) ?? new Map<string, number>();
+  lastPolled.set(ctx, polled);
 
   const byEvent = new Map<string, Watch[]>();
   for (const w of [...watchRepo.listActiveWatches(db, 'spot'), ...watchRepo.listActiveWatches(db, 'reg_open')]) {
@@ -36,6 +45,7 @@ export async function runWatchCheck(ctx: Ctx, sink: AlertSink): Promise<void> {
   }
   const active = new Set([...byEvent.values()].flat().map((w) => w.id));
   for (const id of armed.keys()) if (!active.has(id)) armed.delete(id);
+  for (const id of polled.keys()) if (!byEvent.has(id)) polled.delete(id);
 
   for (const [eventId, watches] of byEvent) {
     const event = eventsRepo.getEvent(db, eventId);
@@ -43,6 +53,10 @@ export async function runWatchCheck(ctx: Ctx, sink: AlertSink): Promise<void> {
       for (const w of watches) { watchRepo.deleteById(db, w.id); armed.delete(w.id); }
       continue;
     }
+    const nowMs = Date.parse(ctx.now());
+    const last = polled.get(eventId);
+    if (Date.parse(event.startsAt) - nowMs > FAR_MS && last != null && nowMs - last < FAR_INTERVAL_MS) continue;
+    polled.set(eventId, nowMs);
     let raw: unknown;
     try {
       raw = await ctx.riot.detail(eventId);

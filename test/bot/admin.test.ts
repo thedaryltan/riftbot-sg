@@ -44,6 +44,13 @@ describe('admin', () => {
     const s = renderAdminUsers([{ tgId: 9007199254740991, name: 'x'.repeat(200), addedAt: '' }]);
     for (const row of (s.keyboard as any).inline_keyboard) for (const b of row) expect(Buffer.byteLength(b.callback_data)).toBeLessThanOrEqual(64);
   });
+  test('long emoji user names are clipped without splitting an emoji', () => {
+    const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+    for (const name of ['🎉'.repeat(30), `x${'🎉'.repeat(30)}`]) {
+      const s = renderAdminUsers([{ tgId: 5, name, addedAt: '' }]);
+      for (const row of (s.keyboard as any).inline_keyboard) for (const b of row) expect(b.text).not.toMatch(lone);
+    }
+  });
   test('status shows sweep, count, hashes and 24h errors', async () => {
     const t = makeBot();
     const now = t.ctx.now();

@@ -73,7 +73,7 @@ describe('dueReminders', () => {
     expect(kinds(reg('2h'), '2026-12-05T04:00:00Z')).toEqual(['reminder_2h']);
   });
   test('both, none and the event having started', () => {
-    expect(kinds(reg('both'), '2026-12-05T04:30:00Z')).toEqual(['reminder_day', 'reminder_2h']);
+    expect(kinds(reg('both'), '2026-12-05T04:30:00Z')).toEqual(['reminder_2h']);
     expect(kinds(reg('none'), '2026-12-05T04:30:00Z')).toEqual([]);
     expect(kinds(reg('both'), '2026-12-05T06:00:00Z')).toEqual([]);
     expect(kinds(reg('day'), '2026-12-05T07:00:00Z')).toEqual([]);
@@ -86,8 +86,15 @@ describe('dueReminders', () => {
   });
   test('re-emits while due and carries user, event, no watch', () => {
     const r = reg('day');
-    expect(dueReminders(r, '2026-12-05T01:00:00Z')).toEqual(dueReminders(r, '2026-12-05T02:00:00Z'));
-    expect(dueReminders(r, '2026-12-05T01:00:00Z')[0]).toEqual({ userId: 7, kind: 'reminder_day', eventId: 'e1', watchId: null });
+    expect(dueReminders(r, '2026-12-04T13:00:00Z')).toEqual(dueReminders(r, '2026-12-04T14:00:00Z'));
+    expect(dueReminders(r, '2026-12-04T13:00:00Z')[0]).toEqual({ userId: 7, kind: 'reminder_day', eventId: 'e1', watchId: null });
+  });
+  test('day reminder stops being due at 00:00 SGT on the event day', () => {
+    expect(kinds(reg('day'), '2026-12-04T15:59:00Z')).toEqual(['reminder_day']); // Fri 23:59 SGT
+    expect(kinds(reg('day'), '2026-12-04T16:00:00Z')).toEqual([]); // Sat 00:00 SGT, the event day
+    expect(kinds(reg('day'), '2026-12-05T01:00:00Z')).toEqual([]);
+    const early = ev('e1', { startsAt: '2026-12-04T17:00:00Z' }); // Sat 01:00 SGT
+    expect(kinds(reg('day', early), '2026-12-04T16:30:00Z')).toEqual([]);
   });
 });
 
@@ -128,7 +135,7 @@ describe('inQuietHours', () => {
   });
 });
 
-test('holdable: everything except reminder_2h', () => {
+test('holdable: everything except reminder_2h and register_followup', () => {
   const kinds: AlertKind[] = ['new_event', 'spot_open', 'reg_open', 'event_changed', 'event_missing', 'reminder_day', 'reminder_2h', 'register_followup'];
-  expect(kinds.filter((k) => !holdable(k))).toEqual(['reminder_2h']);
+  expect(kinds.filter((k) => !holdable(k))).toEqual(['reminder_2h', 'register_followup']);
 });

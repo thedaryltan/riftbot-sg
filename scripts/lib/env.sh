@@ -109,7 +109,7 @@ prompt() {
   done
 }
 
-# docker_run ARGS... -> docker, falling back to sudo when the user is not in the docker group yet.
+# docker_run ARGS... -> docker, falling back to sudo when a non-root user is not in the docker group yet.
 docker_run() {
-  if docker info >/dev/null 2>&1; then docker "$@"; else sudo docker "$@"; fi
+  if [ "$(id -u)" -eq 0 ] || docker info >/dev/null 2>&1; then docker "$@"; else sudo docker "$@"; fi
 }

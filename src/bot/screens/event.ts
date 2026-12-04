@@ -1,6 +1,6 @@
 import { InlineKeyboard } from 'grammy';
 import { encodeCb } from '../callbacks.js';
-import { answerCb, backHomeRow, clip, esc, showScreen, type BotContext, type Screen } from '../ui.js';
+import { answerCb, backHomeRow, clip, esc, showScreen, truncateSafe, type BotContext, type Screen } from '../ui.js';
 import type { Router } from '../router.js';
 import { codeLabel, eventTime, feeLabel } from './results.js';
 import { formatSgt } from '../../time.js';
@@ -49,7 +49,7 @@ export function renderEventDetail(e: RiftEvent, d: EventDetail | null, opts: Det
     const body = esc(d.description.trim());
     const room = MAX_TEXT - text.length - 2;
     if (body.length <= room) text += `\n\n${body}`;
-    else if (room > 20) text += `\n\n${body.slice(0, room - 1).replace(/&[a-z#0-9]*$/i, '')}…`;
+    else if (room > 20) text += `\n\n${truncateSafe(body, room - 1).replace(/&[a-z#0-9]*$/i, '')}…`;
   }
 
   const kb = new InlineKeyboard()

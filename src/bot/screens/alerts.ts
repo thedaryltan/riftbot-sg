@@ -3,9 +3,9 @@ import { GrammyError, InlineKeyboard, type Bot } from 'grammy';
 import { encodeCb } from '../callbacks.js';
 import { backHomeRow, clip, esc, showScreen, type Screen } from '../ui.js';
 import type { Router } from '../router.js';
-import type { AlertRenderer, Send } from '../../jobs/notifier.js';
+import { dayReminderText, type AlertRenderer, type RenderOpts, type Send } from '../../jobs/notifier.js';
 import type { Alert, RiftEvent } from '../../domain/types.js';
-import { eventTime } from './results.js';
+import { addNumberButtons, eventListText, eventTime } from './results.js';
 import { formatSgt } from '../../time.js';
 import { log } from '../../log.js';
 import { kvGet, kvSet } from '../../db/repos/kv.js';
@@ -22,7 +22,7 @@ const FIELD_LABEL: Record<string, string> = { startsAt: 'time', address: 'locati
 const openRow = (e: RiftEvent) => new InlineKeyboard().text('Open event', encodeCb('e', e.id));
 
 /** One alert as a screen. Every alert has an `Open event` button (`e:<id>`); the follow-up has Yes/No instead. */
-export function renderAlert(a: Alert, e: RiftEvent): Screen {
+export function renderAlert(a: Alert, e: RiftEvent, opts: RenderOpts = {}): Screen {
   const name = esc(clip(e.name || '(unnamed)', 120));
   const html = (text: string, keyboard = openRow(e)): Screen => ({ text, keyboard, parseMode: 'HTML' });
   switch (a.kind) {
@@ -41,7 +41,7 @@ export function renderAlert(a: Alert, e: RiftEvent): Screen {
     case 'event_missing':
       return html(`⚠️ ${name} is no longer listed — it may be cancelled`);
     case 'reminder_day':
-      return html(`⏰ Tomorrow: ${name} at ${esc(formatSgt(e.startsAt, 'h:mma').replace(/[AP]M$/, (m) => m.toLowerCase()))}`);
+      return html(dayReminderText(name, e.startsAt, opts.held));
     case 'reminder_2h':
       return html(`⏰ In 2 hours: ${name} at ${esc(clip(e.storeName, 60))}`);
     case 'register_followup':
@@ -66,7 +66,7 @@ export function renderNewEventBatch(_alerts: Alert[], events: RiftEvent[], watch
 export function telegramRenderer(ctx: Ctx): AlertRenderer<InlineKeyboard> {
   const out = (s: Screen) => ({ text: s.text, keyboard: s.keyboard });
   return {
-    alert: (a, e) => out(renderAlert(a, e)),
+    alert: (a, e, opts) => out(renderAlert(a, e, opts)),
     newEventBatch(alerts, events, watchName) {
       const key = randomBytes(4).toString('hex');
       kvSet(ctx.db, `batch:${key}`, JSON.stringify({ at: ctx.now(), ids: events.map((e) => e.id), name: watchName }));
@@ -80,15 +80,16 @@ export function renderBatchList(events: RiftEvent[], key: string, page: number, 
   const pages = Math.max(1, Math.ceil(events.length / BATCH_PAGE));
   const p = Math.min(Math.max(page, 0), pages - 1);
   const kb = new InlineKeyboard();
-  for (const e of events.slice(p * BATCH_PAGE, (p + 1) * BATCH_PAGE)) {
-    kb.text(clip(`${eventTime(e.startsAt)} · ${e.name || '(unnamed)'} · ${e.registered}/${e.capacity}`, 64), encodeCb('e', e.id)).row();
-  }
-  if (p > 0) kb.text('◀', encodeCb('nb', key, p - 1));
-  if (p < pages - 1) kb.text('▶', encodeCb('nb', key, p + 1));
+  const slice = events.slice(p * BATCH_PAGE, (p + 1) * BATCH_PAGE);
+  const start = p * BATCH_PAGE + 1;
+  addNumberButtons(kb, slice, start);
+  if (p > 0) kb.text('◀ Prev', encodeCb('nb', key, p - 1));
+  if (p < pages - 1) kb.text('Next ▶', encodeCb('nb', key, p + 1));
   if (pages > 1) kb.row();
   for (const b of backHomeRow()) kb.text(b.text, b.callback_data);
   return {
-    text: `🆕 <b>New events for “${esc(clip(watchName, 60))}”</b> · ${events.length} event${events.length === 1 ? '' : 's'} · page ${p + 1}/${pages}`,
+    text: `🆕 <b>New events for “${esc(clip(watchName, 60))}”</b> · ${events.length} event${events.length === 1 ? '' : 's'} · page ${p + 1}/${pages}`
+      + (slice.length ? `\n\n${eventListText(slice, start)}\n\nTap a number to open the event.` : ''),
     keyboard: kb.row(),
     parseMode: 'HTML',
   };

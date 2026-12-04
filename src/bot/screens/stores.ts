@@ -1,8 +1,8 @@
 import { InlineKeyboard } from 'grammy';
 import { encodeCb } from '../callbacks.js';
-import { answerCb, backHomeRow, clip, esc, showScreen, type BotContext, type Screen } from '../ui.js';
+import { answerCb, backHomeRow, clip, esc, showScreen, truncateSafe, type BotContext, type Screen } from '../ui.js';
 import type { Router } from '../router.js';
-import { eventButtonLabel, RESULTS_PER_PAGE } from './results.js';
+import { addNumberButtons, eventListText, RESULTS_PER_PAGE } from './results.js';
 import { getUi, setUi } from '../../db/repos/uiState.js';
 import { getStore, listStores, searchStores } from '../../db/repos/stores.js';
 import { REGION_ID, searchEvents, type Ctx } from '../../services/events.js';
@@ -48,9 +48,11 @@ export function renderStore(store: Store, events: RiftEvent[], isFav: boolean, p
   const pages = Math.max(1, Math.ceil(events.length / RESULTS_PER_PAGE));
   const p = Math.min(Math.max(0, page), pages - 1);
   const kb = new InlineKeyboard();
-  for (const e of events.slice(p * RESULTS_PER_PAGE, (p + 1) * RESULTS_PER_PAGE)) kb.text(eventButtonLabel(e), encodeCb('e', e.id)).row();
-  if (p > 0) kb.text('◀', encodeCb('st', store.id, p - 1));
-  if (p < pages - 1) kb.text('▶', encodeCb('st', store.id, p + 1));
+  const slice = events.slice(p * RESULTS_PER_PAGE, (p + 1) * RESULTS_PER_PAGE);
+  const start = p * RESULTS_PER_PAGE + 1;
+  addNumberButtons(kb, slice, start);
+  if (p > 0) kb.text('◀ Prev', encodeCb('st', store.id, p - 1));
+  if (p < pages - 1) kb.text('Next ▶', encodeCb('st', store.id, p + 1));
   if (pages > 1) kb.row();
   kb.text(isFav ? '⭐ Favourite' : '☆ Favourite', encodeCb('st', store.id, 'f')).row();
   kb.text('🔔 Watch new events', encodeCb('st', store.id, 'w')).row();
@@ -58,6 +60,7 @@ export function renderStore(store: Store, events: RiftEvent[], isFav: boolean, p
   const addr = [store.address, store.city].filter(Boolean).join(', ');
   const lines = [`🏪 <b>${esc(store.name)}</b>`, ...(addr ? [`📍 ${esc(addr)}`] : []),
     events.length ? `${events.length} upcoming event${events.length === 1 ? '' : 's'}${pages > 1 ? ` · page ${p + 1}/${pages}` : ''}` : 'No upcoming events.'];
+  if (slice.length) lines.push('', eventListText(slice, start), '', 'Tap a number to open the event.');
   return { text: lines.join('\n'), keyboard: kb, parseMode: 'HTML' };
 }
 
@@ -92,7 +95,7 @@ export function registerStoreScreens(router: Router, ctx: Ctx): void {
 
   router.registerTextHandler('store', async (c, text) => {
     const uid = c.from!.id;
-    const q = text.trim().slice(0, 100);
+    const q = truncateSafe(text.trim(), 100);
     setUi(ctx.db, uid, { storeQuery: q || undefined });
     await list(c, uid, 0);
   });

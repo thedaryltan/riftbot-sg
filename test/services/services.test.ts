@@ -68,6 +68,20 @@ describe('watches', () => {
     const base = ctx.db.prepare('SELECT event_id FROM watch_baseline WHERE watch_id = ? ORDER BY event_id').all(r.watch.id);
     expect(base).toEqual([{ event_id: 'a' }, { event_id: 'b' }]);
   });
+  test('createWatch(new_events) ignores the search window: watches cover all upcoming dates', () => {
+    for (const when of [{ preset: '14d' as const }, { preset: 'weekend' as const }, { from: hrs(0), to: hrs(24) }]) {
+      const r = createWatch(ctx, 7, { kind: 'new_events', filters: { ...DEFAULT_FILTERS, reg: 'open', when } });
+      if (!r.ok) throw new Error('expected ok');
+      expect(r.watch.filters).toEqual({ ...DEFAULT_FILTERS, reg: 'open', when: { preset: 'all' } });
+    }
+    const d = createWatch(ctx, 7, { kind: 'new_events' });
+    if (!d.ok) throw new Error('expected ok');
+    expect(d.watch.filters!.when).toEqual({ preset: 'all' });
+  });
+  test('createWatch(new_events) rejects a player filter (player watches are out of scope)', () => {
+    expect(createWatch(ctx, 7, { kind: 'new_events', filters: { ...DEFAULT_FILTERS, playerId: 'p1' } })).toEqual({ ok: false, reason: 'invalid' });
+    expect(listWatches(ctx, 7)).toEqual([]);
+  });
   test('createWatch(spot) rejects non-full event, accepts full', () => {
     seed(mkEvent('open'), mkEvent('full', { registered: 16 }));
     expect(createWatch(ctx, 7, { kind: 'spot', eventId: 'open' })).toEqual({ ok: false, reason: 'invalid' });

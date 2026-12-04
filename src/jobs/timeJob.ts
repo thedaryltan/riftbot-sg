@@ -1,6 +1,6 @@
 import type { Ctx } from '../services/events.js';
 import type { Alert, UserSettings } from '../domain/types.js';
-import { dueReminders } from '../domain/alerts.js';
+import { dueReminders, inQuietHours } from '../domain/alerts.js';
 import * as eventsRepo from '../db/repos/events.js';
 import * as regRepo from '../db/repos/registrations.js';
 import * as settingsRepo from '../db/repos/settings.js';
@@ -31,6 +31,8 @@ export async function runTimeJob(ctx: Ctx, sink: Notifier): Promise<void> {
     const m = /^followup:(\d+):(.+)$/.exec(key);
     const tappedAt = Date.parse(value);
     if (m && Number.isFinite(tappedAt) && Date.parse(now) - tappedAt < FOLLOWUP_DELAY_MS) continue;
+    // The follow-up needs its Yes/No buttons, so it is never held as summary text: wait until quiet hours end.
+    if (m && inQuietHours(settingsFor(Number(m[1])), now)) continue;
     kvDelete(db, key);
     if (!m) continue;
     const userId = Number(m[1]);

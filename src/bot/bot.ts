@@ -9,6 +9,7 @@ import { OPS, DEFAULT_HASHES } from '../riot/hashes.js';
 import { REGION_ID } from '../services/events.js';
 import { encodeCb } from './callbacks.js';
 import { createRouter, type Router } from './router.js';
+import { perChat } from './polling.js';
 import { answerCb, showScreen, type BotContext } from './ui.js';
 import { setUi } from '../db/repos/uiState.js';
 import { registerFindScreens } from './screens/find.js';
@@ -21,6 +22,7 @@ import { registerWatchScreens } from './screens/watches.js';
 import { registerSettingsScreens } from './screens/settings.js';
 import { registerAlertScreens } from './screens/alerts.js';
 import { registerAssistant } from './screens/ai.js';
+import { registerCalendarScreens } from './screens/calendar.js';
 import type { AssistantDeps } from '../ai/assistant.js';
 import { renderHome, renderHelp } from './screens/home.js';
 import {
@@ -35,7 +37,7 @@ export interface BotDeps {
 }
 
 const SHORTCUTS: Record<string, string> = {
-  find: 'f', myevents: 'me', stores: 'sts', watches: 'w', settings: 's',
+  find: 'f', calendar: 'cal', myevents: 'me', stores: 'sts', watches: 'w', settings: 's',
 };
 
 export function adminStatus(ctx: Ctx): AdminStatus {
@@ -62,6 +64,9 @@ export function createBot(ctx: Ctx, deps: BotDeps = {}): { bot: Bot; router: Rou
   const bot = new Bot(ctx.config.telegramToken);
   const router = createRouter(ctx.db);
   const isAdmin = (c: BotContext) => c.from?.id === ctx.config.adminTelegramId;
+
+  // 0. per-chat ordering under the concurrent runner (src/bot/polling.ts)
+  bot.use(perChat);
 
   // 1. private chats only
   bot.use(async (c, next) => {
@@ -105,6 +110,7 @@ export function createBot(ctx: Ctx, deps: BotDeps = {}): { bot: Bot; router: Rou
   });
   registerFindScreens(router, ctx);
   registerResultsScreens(router, ctx);
+  registerCalendarScreens(router, ctx);
   registerEventScreens(router, ctx);
   registerPlayerScreens(router, ctx);
   registerStoreScreens(router, ctx);

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { DateTime } from 'luxon';
 import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { SGT } from '../time.js';
+import { clip } from '../text.js';
 import { badges, isFull, summarizeFilters } from '../domain/filters.js';
 import { DEFAULT_FILTERS, type Filters, type RiftEvent, type UserSettings, type Watch, type When } from '../domain/types.js';
 import * as eventsRepo from '../db/repos/events.js';
@@ -36,7 +37,6 @@ const MAX_LIST = 20;
 const MAX_PLAYERS = 40;
 const MAX_DESC = 1500;
 
-const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const json = (v: unknown) => JSON.stringify(v);
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('A date in Singapore time, YYYY-MM-DD');
@@ -236,7 +236,7 @@ export function buildTools(ctx: Ctx, userId: number, out: ToolOut) {
     }),
     betaZodTool({
       name: 'create_watch',
-      description: 'Propose a watch (needs user confirmation). kind new_events: alert on new events matching filters. kind spot: alert when a spot opens in a full event (eventId). kind reg_open: alert when a closed event opens registration (eventId).',
+      description: 'Propose a watch (needs user confirmation). kind new_events: alert on new events matching filters, on any upcoming date (when is ignored; player is not allowed). kind spot: alert when a spot opens in a full event (eventId). kind reg_open: alert when a closed event opens registration (eventId).',
       inputSchema: z.object({
         kind: z.enum(['new_events', 'spot', 'reg_open']),
         filters: filterSchema.optional().describe('For new_events'),
@@ -245,6 +245,7 @@ export function buildTools(ctx: Ctx, userId: number, out: ToolOut) {
       }),
       run: ({ kind, filters, eventId, name }) => {
         if (kind === 'new_events') {
+          if (filters?.player) return "Watches can't filter by player. Offer a watch without the player filter instead.";
           const f = toFilters(ctx, userId, filters ?? {});
           if (typeof f === 'string') return f;
           const spec: WatchSpec = { kind, filters: f, ...(name ? { name } : {}) };

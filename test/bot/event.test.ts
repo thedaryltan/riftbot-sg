@@ -39,6 +39,15 @@ describe('event detail', () => {
     expect(amp.text).toMatch(/&amp;…$/); // no half entity at the cut
   });
 
+  test('renderEventDetail never cuts a long description inside an emoji', () => {
+    const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+    for (let pad = 0; pad < 4; pad++) {
+      const s = renderEventDetail(ev, detail({ description: 'x'.repeat(pad) + '🎉'.repeat(4000) }), opts);
+      expect(s.text.length).toBeLessThanOrEqual(4096);
+      expect(s.text).not.toMatch(lone);
+    }
+  });
+
   test('detail escapes HTML and shows §6.4 fields', () => {
     const s = renderEventDetail(ev, detail({ description: '<script>' }), opts);
     expect(s.parseMode).toBe('HTML');
@@ -158,8 +167,10 @@ describe('players', () => {
     expect(p.text).toContain('Ruby&lt;#SG');
     const evs = buttons(p.reply_markup).filter((b) => b.callback_data?.startsWith('e:'));
     expect(evs.map((b) => b.callback_data)).toEqual([`e:${ev.id}`, 'e:two']);
-    expect(evs[0]!.text.endsWith('· registered')).toBe(true);
-    expect(evs[1]!.text.endsWith('· waitlisted #3')).toBe(true);
+    expect(evs.map((b) => b.text)).toEqual(['1', '2']);
+    expect(p.text).toContain('✅ registered');
+    expect(p.text).toContain('⏳ waitlisted #3');
+    expect(p.text).toContain('2. ');
     expect(renderPlayerEvents({ playerId: 'x', displayName: 'X', tagLine: null }, []).text).toContain('No upcoming events');
   });
 });

@@ -64,8 +64,11 @@ export function dueReminders(
     const mode = settings.reminders;
     if (mode === 'none') continue;
     if (mode === 'both' || mode === 'day') {
-      const dayBefore8pm = toSgt(event.startsAt).startOf('day').minus({ days: 1 }).set({ hour: 20 }).toMillis();
-      if (now >= dayBefore8pm) out.push({ userId, kind: 'reminder_day', eventId: event.id, watchId: null });
+      // Due from 20:00 SGT the day before until 00:00 SGT on the event day, so "Tomorrow" is always true.
+      // Registering later than that gets no day-before reminder (the 2-hour one still applies).
+      const eventDay = toSgt(event.startsAt).startOf('day');
+      const dayBefore8pm = eventDay.minus({ days: 1 }).set({ hour: 20 }).toMillis();
+      if (now >= dayBefore8pm && now < eventDay.toMillis()) out.push({ userId, kind: 'reminder_day', eventId: event.id, watchId: null });
     }
     if (mode === 'both' || mode === '2h') {
       if (now >= start - 2 * HOUR_MS) out.push({ userId, kind: 'reminder_2h', eventId: event.id, watchId: null });
@@ -101,6 +104,10 @@ export function inQuietHours(s: UserSettings, nowIso: string): boolean {
   return start < end ? cur >= start && cur < end : cur >= start || cur < end;
 }
 
+/**
+ * Whether quiet hours may hold this kind as text in the morning summary. The 2-hour reminder is urgent;
+ * the register follow-up needs its Yes/No buttons, so the time job defers it until quiet hours end.
+ */
 export function holdable(kind: AlertKind): boolean {
-  return kind !== 'reminder_2h';
+  return kind !== 'reminder_2h' && kind !== 'register_followup';
 }

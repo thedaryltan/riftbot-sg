@@ -29,6 +29,7 @@ It covers what the [official event portal](https://playriftbound.com/en-US/event
 | | Feature | Details |
 |---|---|---|
 | 🔎 | **Event search** | Filter by event type, format (Constructed/Sealed/Draft), 1v1/2v2, date, registration (open/closed), spots (has spots/full), waitlist, player count, fee, store and area. Text search covers event names, store names and addresses. |
+| 📅 | **Calendar** | A month view showing how many events are on each day, with ✓ on days you've registered for. Filter by event type or your favourite stores, and tap a day to see its events. |
 | 👥 | **Player lists and player search** | See who's registered or waitlisted for an event, as `name#tag`. Search for a player to see which events they've signed up for. |
 | 🏪 | **Stores** | Browse about 160 Singapore stores, star your favourites, and see each store's upcoming events. |
 | 🔔 | **Watches** | Get an alert when a store or a saved search gets a **new event**, when a full event gets a **free spot**, or when a closed event **opens registration**. |
@@ -49,12 +50,32 @@ Ask the admin for an invite link (`t.me/<bot>?start=<code>`), open it, and tap *
 Send `/start` to get:
 
 ```
-🔎 Find events   🗓 My events
-🏪 Stores        🔔 My watches
-⚙️ Settings
+🔎 Find events   📅 Calendar
+🗓 My events     🏪 Stores
+🔔 My watches    ⚙️ Settings
 ```
 
-Everything works with buttons, and screens update in place so the chat doesn't fill up. Shortcuts also work: `/find`, `/myevents`, `/stores`, `/watches`, `/settings`, `/help`.
+Everything works with buttons, and screens update in place so the chat doesn't fill up. Shortcuts also work: `/find`, `/calendar`, `/myevents`, `/stores`, `/watches`, `/settings`, `/help`.
+
+### Calendar
+**📅 Calendar** (or `/calendar`) shows the month at a glance. The buttons are the calendar:
+
+```
+📅 December 2026 · All events
+437 upcoming events this month · busiest: Sat 19 (43), Fri 4 (42)
+✓ Yours: Sun 13
+
+[ Mo ][ Tu ][ We ][ Th ][ Fr ][ Sa ][ Su ]
+[    ][ 𝟏  ][ 𝟐  ][ 𝟑  ][ 𝟒⁴²][ 𝟓³²][ 𝟔²⁶]
+[ 𝟕¹⁶][ 𝟖²⁰][ 𝟗¹⁹][𝟏𝟎¹⁸][𝟏𝟏¹⁵][𝟏𝟐¹⁴][𝟏𝟑⁹ ]
+```
+
+- **Buttons:** each button is a **bold date** with the number of events as small raised digits, so `𝟏𝟗⁴³` means 43 events on the 19th.
+- **Days:** tap a date to list its events, then tap a number to open one. Past days and days with no events show only the date.
+- **Summary:** the text above shows the month's total, the busiest days and the days you've registered for (✓).
+- **Filters:** **Type** cycles through All, Skirmish, Nexus Night and the other types. **⭐ My stores** shows only your favourite stores.
+- **Area:** your default area from ⚙️ Settings.
+- **Months:** ◀ ▶ move between months, up to the furthest month Riot has events for. **Today** jumps back to the current month.
 
 ### Finding events
 **🔎 Find events** opens a filter panel. Tap a button to step through its options (the ▸ shows it cycles):
@@ -103,14 +124,14 @@ Watches are listed under **🔔 My watches**, where you can ⏸ pause or 🗑 de
 
 | Watch | Alerts you when… |
 |---|---|
-| 🆕 New events | A store or saved search gets an event it didn't have before. Several new events found together arrive as one message. |
-| 🎟 Spot opens | A full event has a free spot. It's checked about every 2 minutes. |
+| 🆕 New events | A store or saved search gets an event it didn't have before, on any upcoming date (the search's date filter isn't kept). Watches can't filter by player. Several new events found together arrive as one message. |
+| 🎟 Spot opens | A full event has a free spot. It's checked about every 2 minutes (every 30 minutes for events more than a week away). |
 | 🔓 Registration opens | A closed event switches to open. |
 
 Set **quiet hours** in ⚙️ Settings (🌙, with your own start and end times) to hold alerts overnight. They arrive together as one summary in the morning.
 
 ### Reminders
-In ⚙️ Settings, switch **Day before (8 pm)** and **2h before** on or off. Both are on by default. If an event you've marked changes time or place, or disappears from the listings, the bot tells you.
+In ⚙️ Settings, choose **Day before (8 pm)** and/or **2h before**. Both are on by default. The times are fixed: the day-before reminder goes out from 20:00 SGT the evening before (it isn't sent if you mark the event later than midnight before it), and the other 2 hours before the start. If an event you've marked changes time or place, or disappears from the listings, the bot tells you.
 
 ### The assistant
 If you type something that isn't a reply to a prompt, the assistant handles it:
@@ -163,7 +184,7 @@ flowchart LR
 |---|---|---|
 | Sweep | every 15 min | Refreshes all Singapore events, finds new, changed or removed ones, and sends new-event alerts. |
 | Details | after each sweep | Fetches descriptions, registration status and player lists. Events in the next week are refreshed every 6 h, the rest daily. |
-| Watch check | every 2 min | Re-checks only the events someone is watching for a free spot or for registration opening. |
+| Watch check | every 2 min | Re-checks only the events someone is watching for a free spot or for registration opening. Events more than 7 days away are re-checked at most every 30 min. |
 | Reminders | every 1 min | Sends reminders and held quiet-hours alerts. |
 | Cleanup | daily | Removes past events and makes a nightly database backup (7 kept). |
 
@@ -265,7 +286,7 @@ These settings live in `.env`. `setup.sh` writes the file, and `.env.example` li
 | `HEALTHCHECK_URL` | | | Pinged after each successful sweep |
 | `LOG_LEVEL` | | `info` | Log detail |
 
-Check intervals, watch limits and reminder timing also have defaults; see `.env.example`.
+Check intervals and watch limits also have defaults; see `.env.example`. Reminder times are fixed (20:00 SGT the day before and 2 hours before); each user picks which ones they get in ⚙️ Settings.
 
 ---
 

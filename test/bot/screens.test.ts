@@ -85,6 +85,18 @@ describe('my events', () => {
     expect(last(t.calls).text).toContain('Nothing here yet');
     expect(buttons(renderMyEvents([]).keyboard)).toHaveLength(2);
   });
+
+  test('lists details in text, pages 5 at a time, numbered open and ✖ buttons', () => {
+    const evs = Array.from({ length: 7 }, (_, i) => mkEvent(`m${i}`, { name: `Event ${i}` }));
+    const s = renderMyEvents(evs, 1);
+    const b = buttons(s.keyboard);
+    expect(b.filter((x) => x.callback_data?.startsWith('e:')).map((x) => x.text)).toEqual(['6', '7']);
+    expect(b.filter((x) => x.callback_data?.startsWith('me:x:')).map((x) => x.text)).toEqual(['✖ 6', '✖ 7']);
+    expect(b.find((x) => x.text === '◀ Prev')!.callback_data).toBe('me:p:0');
+    expect(s.text).toContain('page 2/2');
+    expect(s.text).toContain('Event 6');
+    expect(s.text).not.toContain('Event 4');
+  });
 });
 
 describe('watches', () => {
@@ -203,5 +215,36 @@ describe('router: stale prompt', () => {
     expect(getUi(t.ctx.db, 1).awaiting).toBe('player');
     await t.send(t.cb(1, 'sts:q'));
     expect(getUi(t.ctx.db, 1).awaiting).toBe('store');
+  });
+});
+
+describe('showScreen edit failures', () => {
+  const sends = (t: ReturnType<typeof makeBot>) => t.calls.filter((c) => c.method === 'sendMessage');
+
+  test('"message is not modified" counts as success: no duplicate message', async () => {
+    const t = makeBot();
+    t.fail('editMessageText', 'Bad Request: message is not modified: specified new message content and reply markup are exactly the same');
+    await t.send(t.cb(1, 'home'));
+    expect(sends(t)).toHaveLength(0);
+    expect(t.calls.some((c) => c.method === 'answerCallbackQuery' && c.payload.text === 'No longer available')).toBe(false);
+  });
+
+  test.each([
+    'Bad Request: message to edit not found',
+    "Bad Request: message can't be edited",
+  ])('falls back to a new message when the message cannot be edited (%s)', async (description) => {
+    const t = makeBot();
+    t.fail('editMessageText', description);
+    await t.send(t.cb(1, 'home'));
+    expect(sends(t)).toHaveLength(1);
+  });
+
+  test('other edit errors are not papered over with a new message', async () => {
+    const t = makeBot();
+    t.fail('editMessageText', 'Too Many Requests: retry after 5', 429);
+    await t.send(t.cb(1, 'w'));
+    // The router reports the failure (stale → Home) instead of the screen silently re-sending itself.
+    const sent = sends(t);
+    expect(sent.every((c) => !/My watches/.test(c.payload.text))).toBe(true);
   });
 });

@@ -8,14 +8,20 @@ import * as settingsRepo from '../db/repos/settings.js';
 import * as storesRepo from '../db/repos/stores.js';
 import * as watchRepo from '../db/repos/watches.js';
 import { formatSgt } from '../time.js';
+import { clip } from '../text.js';
 import { log } from '../log.js';
 
 export type Send<K = unknown> = (tgId: number, text: string, keyboard?: K) => Promise<void>;
 export interface Rendered<K = unknown> { text: string; keyboard?: K }
 
 /** Turns alerts into messages. Task 12 injects the real renderers; `plainRenderer` is the stand-in. */
+export interface RenderOpts {
+  /** The text goes into the held summary, which may be read on a later day: avoid relative dates. */
+  held?: boolean;
+}
+
 export interface AlertRenderer<K = unknown> {
-  alert(a: Alert, e: RiftEvent): Rendered<K>;
+  alert(a: Alert, e: RiftEvent, opts?: RenderOpts): Rendered<K>;
   /** All `new_event` alerts for one user from one delivery; `events` is unique and sorted by start time. */
   newEventBatch(alerts: Alert[], events: RiftEvent[], watchName: string): Rendered<K>;
 }
@@ -37,12 +43,22 @@ const MAX_TEXT = 4096;
 const BATCH_LIST = 10;
 const ADMIN_THROTTLE_MS = 3600_000;
 
-const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const FIELD_LABEL: Record<string, string> = { startsAt: 'time', address: 'location', storeId: 'store' };
 const openBtn = (e: RiftEvent): PlainKeyboard => [[{ text: 'Open event', data: `e:${e.id}` }]];
 
+const time12 = (iso: string) => formatSgt(iso, 'h:mma').replace(/[AP]M$/, (m) => m.toLowerCase());
+
+/**
+ * Day-before reminder text, e.g. "⏰ Tomorrow (Sat 19 Dec): Cup at 6:00pm". `name` must already be escaped
+ * for the target parse mode. Held text drops "Tomorrow", since the summary can arrive on the event day.
+ */
+export function dayReminderText(name: string, startsAt: string, held = false): string {
+  const day = formatSgt(startsAt, 'ccc d LLL');
+  return `⏰ ${held ? day : `Tomorrow (${day})`}: ${name} at ${time12(startsAt)}`;
+}
+
 export const plainRenderer: AlertRenderer<PlainKeyboard> = {
-  alert(a, e) {
+  alert(a, e, opts) {
     const name = clip(e.name, 120);
     switch (a.kind) {
       case 'spot_open': {
@@ -60,7 +76,7 @@ export const plainRenderer: AlertRenderer<PlainKeyboard> = {
       case 'event_missing':
         return { text: `⚠️ ${name} is no longer listed — it may be cancelled`, keyboard: openBtn(e) };
       case 'reminder_day':
-        return { text: `⏰ Tomorrow: ${name} at ${formatSgt(e.startsAt, 'h:mma')}`, keyboard: openBtn(e) };
+        return { text: dayReminderText(name, e.startsAt, opts?.held), keyboard: openBtn(e) };
       case 'reminder_2h':
         return { text: `⏰ In 2 hours: ${name} at ${e.storeName}`, keyboard: openBtn(e) };
       case 'register_followup':
@@ -118,7 +134,8 @@ export function createNotifier<K = PlainKeyboard>(
     }
     for (const i of items) {
       if (i.a.kind === 'new_event') continue;
-      out.push({ keys: [i.key], rendered: render.alert(i.a, i.e), hold: quiet && holdable(i.a.kind) });
+      const hold = quiet && holdable(i.a.kind);
+      out.push({ keys: [i.key], rendered: render.alert(i.a, i.e, { held: hold }), hold });
     }
     for (const o of out) {
       try {

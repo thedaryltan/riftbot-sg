@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, readFileSync, statSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { symlinkSync, chmodSync, readFileSync, statSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { makeSandbox, TOKEN, USERNAME, type Sandbox } from './helpers.js';
@@ -207,6 +207,57 @@ describe('deploy-remote.sh remote script', () => {
   it('refuses with a clear message when ~/riftbot-sg exists without .git', () => {
     const r = sb.run('deploy-remote.sh', ['--print', '--repo', 'https://github.com/a/b.git', 'pi@h']);
     expect(r.out).toContain('is not a git checkout');
+  });
+});
+
+/** A PATH with only the given tools: stubs written here, real ones symlinked. `id -u` prints `uid`. */
+function toolDir(sb: Sandbox, name: string, uid: number, stubs: Record<string, string>, real: string[]): string {
+  const d = join(sb.dir, name);
+  mkdirSync(d);
+  const all = {
+    id: `#!/bin/bash\nif [ "$1" = -u ]; then echo ${uid}; else exec /usr/bin/id "$@"; fi\n`,
+    sudo: '#!/bin/bash\necho "sudo $*" >> "$STUB_LOG"\nexec "$@"\n',
+    ...stubs,
+  };
+  for (const [tool, body] of Object.entries(all)) { writeFileSync(join(d, tool), body); chmodSync(join(d, tool), 0o755); }
+  for (const tool of real) {
+    const src = spawnSync('bash', ['-c', `command -v ${tool}`], { encoding: 'utf8' }).stdout.trim();
+    symlinkSync(src, join(d, tool));
+  }
+  return d;
+}
+
+describe('sudo only when not root', () => {
+  // ssh runs the remote command locally; git is absent, so the remote script installs it with apt-get.
+  const SSH = '#!/bin/bash\neval "${@: -1}"\n';
+  const APT = '#!/bin/bash\necho "apt-get $*" >> "$STUB_LOG"\n';
+  const deploy = (uid: number) => {
+    const path = toolDir(sb, `rbin${uid}`, uid, { ssh: SSH, 'apt-get': APT }, ['bash']);
+    sb.run('deploy-remote.sh', ['--repo', 'https://github.com/a/b.git', 'root@h'], { env: { PATH: path } });
+    return sb.calls();
+  };
+
+  it('deploy-remote installs git without sudo as root', () => {
+    const c = deploy(0);
+    expect(c).toContain('apt-get install -y git');
+    expect(c).not.toMatch(/sudo/);
+  });
+
+  it('deploy-remote uses sudo for a non-root user', () => {
+    expect(deploy(1000)).toContain('sudo apt-get install -y git');
+  });
+
+  it('docker_run never uses sudo as root, and falls back to sudo otherwise', () => {
+    const broken = join(sb.dir, 'docker-broken');
+    writeFileSync(broken, '');
+    for (const uid of [0, 1000]) {
+      const path = `${toolDir(sb, `dbin${uid}`, uid, {}, [])}:${join(sb.dir, 'bin')}:${process.env.PATH}`;
+      writeFileSync(sb.log, '');
+      const r = bash(sb, 'docker_run ps', { PATH: path, STUB_LOG: sb.log, STUB_DOCKER_BROKEN: broken });
+      expect(r.code, r.err).toBe(0);
+      if (uid === 0) expect(sb.calls()).not.toMatch(/sudo/);
+      else expect(sb.calls()).toContain('sudo docker ps');
+    }
   });
 });
 

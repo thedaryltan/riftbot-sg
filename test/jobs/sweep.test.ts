@@ -8,6 +8,7 @@ import * as regRepo from '../../src/db/repos/registrations.js';
 import * as storesRepo from '../../src/db/repos/stores.js';
 import { kvGet } from '../../src/db/repos/kv.js';
 import { createWatch } from '../../src/services/watches.js';
+import { DEFAULT_FILTERS } from '../../src/domain/types.js';
 import { runCleanup } from '../../src/jobs/cleanup.js';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -88,6 +89,18 @@ describe('sweep', () => {
     expect(toUser(8)[0].text).toContain('“Eight”');
     await sweep().catch(() => {}); // no more scripted sweeps: fails, sends nothing new
     expect(rec.sent.filter((s) => s.tgId !== 1)).toHaveLength(2);
+  });
+
+  test('a watch saved with the default 14-day search still alerts for a new event 30 days out', async () => {
+    createWatch(h.ctx, 7, { kind: 'new_events', filters: DEFAULT_FILTERS });
+    const far = structuredClone(P1[0]);
+    far.tournament.id = 'far-away-1';
+    far.tournament.startsAt = new Date(Date.parse(NOW) + 30 * 86400_000).toISOString();
+    h.riot.script = [pages(...ALL()), pages([...P1, far], P2, P3)];
+    await sweep(); // baseline
+    await sweep();
+    expect(toUser(7)).toHaveLength(1);
+    expect(toUser(7)[0].text).toContain(far.tournament.name);
   });
 
   test('event_missing only after two complete sweeps', async () => {

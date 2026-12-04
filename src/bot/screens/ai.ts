@@ -3,7 +3,7 @@ import { encodeCb } from '../callbacks.js';
 import { answerCb, clip, showScreen, type BotContext } from '../ui.js';
 import type { Router } from '../router.js';
 import { renderHome } from './home.js';
-import { eventButtonLabel } from './results.js';
+import { addNumberButtons, eventPlainLine } from './results.js';
 import { getEvent } from '../../db/repos/events.js';
 import type { Ctx } from '../../services/events.js';
 import { applyPending } from '../../ai/tools.js';
@@ -36,11 +36,10 @@ export function registerAssistant(router: Router, ctx: Ctx, deps: AssistantDeps 
       return;
     }
     const kb = new InlineKeyboard();
-    for (const id of res.eventIds.slice(0, 5)) {
-      const e = getEvent(ctx.db, id);
-      if (e) kb.text(eventButtonLabel(e), encodeCb('e', e.id)).row();
-    }
-    await c.reply(clip(res.reply, MAX_TEXT), { reply_markup: kb });
+    const shown = res.eventIds.slice(0, 5).map((id) => getEvent(ctx.db, id)).filter((e) => e != null);
+    addNumberButtons(kb, shown, 1);
+    const list = shown.length ? `\n\n${shown.map((e, i) => eventPlainLine(e, i + 1)).join('\n')}\n\nTap a number to open the event.` : '';
+    await c.reply(clip(res.reply, MAX_TEXT - list.length) + list, { reply_markup: kb });
     pending.put(uid, res.pending, ctx.now());
     for (const a of res.pending) {
       await c.reply(clip(`📝 ${a.summary}`, MAX_TEXT), {

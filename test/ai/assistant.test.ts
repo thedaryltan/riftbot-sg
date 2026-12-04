@@ -194,7 +194,8 @@ describe('bot wiring', () => {
     await b.send(b.msg(U, 'any nexus nights?'));
     expect(b.calls.some((c) => c.method === 'sendChatAction' && c.payload.action === 'typing')).toBe(true);
     const msgs = sent(b.calls);
-    expect(msgs[0]!.payload.text).toBe('Found one.');
+    expect(msgs[0]!.payload.text).toMatch(/^Found one\.\n\n1\. Fri 4 Dec 8:00am · /);
+    expect(msgs[0]!.payload.reply_markup.inline_keyboard[0][0].text).toBe('1');
     expect(msgs[0]!.payload.reply_markup.inline_keyboard[0][0].callback_data).toBe('e:e1');
     expect(msgs[1]!.payload.text).toContain('new events');
     const [ok, no] = msgs[1]!.payload.reply_markup.inline_keyboard[0];
