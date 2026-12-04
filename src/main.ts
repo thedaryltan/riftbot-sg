@@ -67,7 +67,7 @@ async function main(): Promise<void> {
   ctx.riot = riot;
 
   notifier = createNotifier(ctx, (...a) => makeSend(bot, ctx)(...a), telegramRenderer(ctx));
-  ({ bot } = createBot(ctx, { assistant: { sink: notifier } }));
+  ({ bot } = createBot(ctx, { assistant: { sink: notifier }, judge: { sink: notifier } }));
 
   const jobs: Job[] = [
     {

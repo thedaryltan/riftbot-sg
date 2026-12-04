@@ -11,6 +11,9 @@ const schema = z.object({
   AI_MODEL: z.preprocess(blankToUndefined, z.string().default('claude-haiku-5-5')),
   AI_EFFORT: z.preprocess(blankToUndefined, z.string().default('low')),
   AI_DAILY_LIMIT: num(20),
+  JUDGE_MODEL: optStr,
+  JUDGE_EFFORT: z.preprocess(blankToUndefined, z.string().default('medium')),
+  JUDGE_DAILY_LIMIT: num(10),
   HEALTHCHECK_URL: optStr,
   DATA_DIR: z.preprocess(blankToUndefined, z.string().default('./data')),
   SWEEP_MINUTES: num(15),
@@ -28,6 +31,10 @@ export interface Config {
   aiModel: string;
   aiEffort: string;
   aiDailyLimit: number;
+  /** Ask a Judge model; defaults to `aiModel`. */
+  judgeModel: string;
+  judgeEffort: string;
+  judgeDailyLimit: number;
   healthcheckUrl?: string;
   dataDir: string;
   sweepMinutes: number;
@@ -47,6 +54,9 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     aiModel: e.AI_MODEL,
     aiEffort: e.AI_EFFORT,
     aiDailyLimit: e.AI_DAILY_LIMIT,
+    judgeModel: e.JUDGE_MODEL ?? e.AI_MODEL,
+    judgeEffort: e.JUDGE_EFFORT,
+    judgeDailyLimit: e.JUDGE_DAILY_LIMIT,
     healthcheckUrl: e.HEALTHCHECK_URL,
     dataDir: e.DATA_DIR,
     sweepMinutes: e.SWEEP_MINUTES,

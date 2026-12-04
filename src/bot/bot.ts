@@ -23,6 +23,7 @@ import { registerSettingsScreens } from './screens/settings.js';
 import { registerAlertScreens } from './screens/alerts.js';
 import { registerAssistant } from './screens/ai.js';
 import { registerCalendarScreens } from './screens/calendar.js';
+import { registerJudgeScreens, type JudgeScreenDeps } from './screens/judge.js';
 import type { AssistantDeps } from '../ai/assistant.js';
 import { renderHome, renderHelp } from './screens/home.js';
 import {
@@ -34,6 +35,8 @@ export const INVITE_ONLY = 'This bot is invite-only.';
 export interface BotDeps {
   /** Assistant wiring: the notifier as `sink` (admin alerts), or a fake runner in tests. */
   assistant?: AssistantDeps;
+  /** Ask a Judge wiring: the notifier as `sink`, or a fake runner and file download in tests. */
+  judge?: JudgeScreenDeps;
 }
 
 const SHORTCUTS: Record<string, string> = {
@@ -119,6 +122,7 @@ export function createBot(ctx: Ctx, deps: BotDeps = {}): { bot: Bot; router: Rou
   registerSettingsScreens(router, ctx);
   registerAlertScreens(router, ctx);
   registerAssistant(router, ctx, deps.assistant);
+  const judge = registerJudgeScreens(router, ctx, deps.judge);
 
   const adminGuard = (h: (c: BotContext, args: string[]) => Promise<void>) => async (c: BotContext, args: string[]) => {
     if (!isAdmin(c)) return router.stale(c);
@@ -151,6 +155,11 @@ export function createBot(ctx: Ctx, deps: BotDeps = {}): { bot: Bot; router: Rou
   bot.command('start', (c) => showScreen(c, renderHome()));
   bot.command('help', (c) => showScreen(c, renderHelp()));
   bot.command('admin', (c) => router.dispatch(c, encodeCb('adm')));
+  bot.command('judge', async (c) => {
+    const q = c.match.trim();
+    if (q) await judge.ask(c, q);
+    else await router.dispatch(c, encodeCb('j'));
+  });
   for (const [cmd, route] of Object.entries(SHORTCUTS)) {
     bot.command(cmd, (c) => router.dispatch(c, encodeCb(route)));
   }
@@ -170,6 +179,7 @@ export function createBot(ctx: Ctx, deps: BotDeps = {}): { bot: Bot; router: Rou
     if (c.message.text.startsWith('/')) return router.stale(c); // unknown command
     await router.handleText(c, c.message.text);
   });
+  bot.on('message:document', (c) => judge.handleDocument(c));
   bot.on('message', (c) => showScreen(c, renderHome()));
 
   bot.catch((err) => log.error({ err: err.error }, 'bot update failed'));

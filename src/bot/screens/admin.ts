@@ -19,7 +19,7 @@ const withBack = (kb: InlineKeyboard, back: string): InlineKeyboard => {
 export function renderAdmin(): Screen {
   const kb = new InlineKeyboard()
     .text('🎟 Invite', encodeCb('adm', 'inv')).text('👥 Users', encodeCb('adm', 'users')).row()
-    .text('📊 Status', encodeCb('adm', 'status')).row();
+    .text('📊 Status', encodeCb('adm', 'status')).text('⚖️ Judge', encodeCb('ja')).row();
   return { text: '🛠 Admin', keyboard: withBack(kb, encodeCb('home')) };
 }
 

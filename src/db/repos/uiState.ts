@@ -3,12 +3,14 @@ import { DEFAULT_FILTERS, type Filters } from '../../domain/types.js';
 
 export interface UiState {
   draft: Filters;
-  awaiting: null | 'text' | 'player' | 'store' | 'watchName';
+  awaiting: null | 'text' | 'player' | 'store' | 'watchName' | 'judge' | 'judgeRuling' | 'judgeDoc';
   page?: number;
   lastQuery?: Filters;
   storeQuery?: string;
   /** Calendar's own filters and last viewed month (yyyyMM). */
   cal?: { type: string | null; myStores: boolean; month?: string };
+  /** Ask a Judge admin prompts: the ruling being edited, the log entry a new ruling comes from, the kind of an upload. */
+  judge?: { rulingId?: number; logId?: number; kind?: string };
 }
 
 export function getUi(db: Db, userId: number): UiState {

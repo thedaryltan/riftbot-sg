@@ -26,3 +26,10 @@ test('loadConfig rejects non-numeric or non-positive intervals', () => {
   expect(() => loadConfig({ ...base, SWEEP_MINUTES: 'abc' })).toThrow();
   expect(() => loadConfig({ ...base, MAX_WATCHES: '-1' })).toThrow();
 });
+
+test('loadConfig: Ask a Judge defaults, and JUDGE_MODEL falls back to AI_MODEL', () => {
+  const base = { TELEGRAM_BOT_TOKEN: 't', ADMIN_TELEGRAM_ID: '42' };
+  const c = loadConfig({ ...base, AI_MODEL: 'claude-opus-5-5', JUDGE_MODEL: '' });
+  expect(c.judgeModel).toBe('claude-opus-5-5'); expect(c.judgeEffort).toBe('medium'); expect(c.judgeDailyLimit).toBe(10);
+  expect(loadConfig({ ...base, JUDGE_MODEL: 'claude-sonnet-5-5', JUDGE_DAILY_LIMIT: '3' })).toMatchObject({ judgeModel: 'claude-sonnet-5-5', judgeDailyLimit: 3 });
+});
