@@ -14,7 +14,7 @@
 **Not in v1 (next steps):**
 - Vector search (`sqlite-vec` plus a local embedding model, or Voyage AI). Search is behind `searchSections`/`search_rules`, so it can become hybrid without touching the screens. Add it if the feedback log shows retrieval misses.
 - PDF upload. Today the admin converts PDFs to text first.
-- Fetching the documents automatically from the Rules Hub, and a card text source (Watcher database/API).
+- Fetching the rules documents automatically from the Rules Hub. (Card text: done, synced weekly from the official card gallery's embedded page data; printed text only, so errata documents override it.)
 - Measure the real token sizes of the documents once they're loaded, and tune the prompt caps.
 
 **Original design notes:**

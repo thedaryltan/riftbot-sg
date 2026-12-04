@@ -116,6 +116,16 @@ describe('askJudge', () => {
     expect(new Set(e.sources).size).toBe(e.sources.length);
   });
 
+  test('lookup_card: errata come before the printed card text and are marked as replacing it', async () => {
+    const r = fakeRunner(message('x'), [{ name: 'lookup_card', input: { name: 'flash bang' } }, { name: 'lookup_card', input: { name: 'Cannon Jinx' } }]);
+    await askJudge(ctx, U, 'q', { createRunner: r.createRunner, state });
+    const [card, bySubtitle] = r.results;
+    expect(card!.indexOf('[Origins errata "Flash Bang"]')).toBeLessThan(card!.indexOf('[Card: Flash Bang]'));
+    expect(card).toContain('replaces the printed text');
+    expect(bySubtitle).toContain('[Card: Jinx, Loose Cannon]'); // name not a heading match → full-text fallback in cards
+    expect(String(r.calls[0]!.system)).toContain('Errata replace it');
+  });
+
   test('open_section rejects anything but a rule number', async () => {
     const r = fakeRunner(message('x'));
     await askJudge(ctx, U, 'q', { createRunner: r.createRunner, state });

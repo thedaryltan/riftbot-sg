@@ -18,6 +18,7 @@ import { runDetails } from './jobs/details.js';
 import { runWatchCheck } from './jobs/watchCheck.js';
 import { runTimeJob } from './jobs/timeJob.js';
 import { runCleanup } from './jobs/cleanup.js';
+import { runCardSync } from './jobs/cards.js';
 import type { Ctx } from './services/events.js';
 import { sgtDayKey, toSgt } from './time.js';
 import { log } from './log.js';
@@ -81,6 +82,7 @@ async function main(): Promise<void> {
     { name: 'watchCheck', everyMs: config.watchCheckMinutes * MINUTE, run: () => runWatchCheck(ctx, notifier) },
     { name: 'timeJob', everyMs: MINUTE, run: () => runTimeJob(ctx, notifier) },
     { name: 'cleanup', everyMs: MINUTE, run: () => maybeCleanup(ctx) },
+    { name: 'cards', everyMs: 60 * MINUTE, run: () => runCardSync(ctx, notifier) }, // weekly sync of the official card gallery
   ];
   const stopScheduler = startScheduler(jobs);
   let runner: RunnerHandle | undefined;

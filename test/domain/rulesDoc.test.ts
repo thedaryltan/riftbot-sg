@@ -38,6 +38,13 @@ describe('parseDocument', () => {
     expect(s[1]!.body).toBe('Warnings apply.');
   });
 
+  test('label headings ([NEW TEXT], ▲) stay inside the card entry, as in the errata posts', () => {
+    const md = '# Origins Card Errata\nIntro\n### Ava Achiever\n###### [NEW TEXT]\nNew wording.\n##### ▲\n###### [OLD TEXT]\nOld wording.\n### Baited Hook\n###### [NEW TEXT]\nX.';
+    const s = parseDocument(md, 'errata');
+    expect(s.map((x) => x.heading)).toEqual(['Origins Card Errata', 'Ava Achiever', 'Baited Hook']);
+    expect(s[1]!.body).toBe('[NEW TEXT]\nNew wording.\n▲\n[OLD TEXT]\nOld wording.');
+  });
+
   test('cards without headings split on blank lines, name on the first line', () => {
     const s = parseDocument('Jinx, Loose Cannon\nUnit · 3 Energy\n2 Might\n\n\nFlash Bang\nSpell\nDeal 2.', 'cards');
     expect(s.map((x) => x.heading)).toEqual(['Jinx, Loose Cannon', 'Flash Bang']);
