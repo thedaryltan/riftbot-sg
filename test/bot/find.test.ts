@@ -44,16 +44,14 @@ describe('find panel', () => {
   test('find panel cycles reg and spots independently', async () => {
     const t = makeBot();
     await t.send(t.cb(1, 'f'));
-    expect(btn(last(t.calls), 'Reg.:')!.callback_data).toBe('fs:rg:open');
+    expect(btn(last(t.calls), 'Reg.:')!.callback_data).toBe('fs:o:rg');
     await t.send(t.cb(1, 'fs:rg:open'));
     expect(getUi(t.ctx.db, 1).draft).toMatchObject({ reg: 'open', spots: 'any' });
     await t.send(t.cb(1, 'fs:sp:full'));
     expect(getUi(t.ctx.db, 1).draft).toMatchObject({ reg: 'open', spots: 'full' });
     const p = last(t.calls);
     expect(btn(p, 'Reg.:')!.text).toContain('Open');
-    expect(btn(p, 'Reg.:')!.callback_data).toBe('fs:rg:closed');
     expect(btn(p, 'Spots:')!.text).toContain('Full');
-    expect(btn(p, 'Spots:')!.callback_data).toBe('fs:sp:any');
     expect(screens(t.calls).at(-1)!.method).toBe('editMessageText');
   });
 
@@ -131,7 +129,7 @@ describe('find panel', () => {
   test('size buttons: < 8 sets maxRegistered 7, < 16 sets 15 (R12)', async () => {
     const t = makeBot();
     await t.send(t.cb(1, 'f'));
-    expect(btn(last(t.calls), 'Size:')!.callback_data).toBe('fs:sz:8');
+    expect(btn(last(t.calls), 'Size:')!.callback_data).toBe('fs:o:sz');
     await t.send(t.cb(1, 'fs:sz:8'));
     expect(getUi(t.ctx.db, 1).draft.maxRegistered).toBe(7);
     expect(btn(last(t.calls), 'Size:')!.text).toContain('< 8');
@@ -153,14 +151,54 @@ describe('find panel', () => {
       maxFeeMinor: 1500, area: 'SG_MY', waitlistOnly: true,
     });
     const p = last(t.calls);
-    expect(btn(p, 'Type:')!.callback_data).toBe('fs:t:2');
-    expect(btn(p, 'Fee:')!.callback_data).toBe('fs:fe:any');
+    expect(btn(p, 'Type:')!.text).toBe('Type: Nexus Night ▾');
+    expect(btn(p, 'Fee:')!.text).toBe('Fee: ≤ SGD 15 ▾');
     await t.send(t.cb(1, 'fs:fe:free'));
     expect(getUi(t.ctx.db, 1).draft).toMatchObject({ freeOnly: true });
     expect(getUi(t.ctx.db, 1).draft.maxFeeMinor).toBeUndefined();
     await t.send(t.cb(1, 'fs:t:0'));
     expect(getUi(t.ctx.db, 1).draft.types).toBeUndefined();
     await t.send(t.cb(1, 'fs:reset'));
+    expect(getUi(t.ctx.db, 1).draft).toEqual(DEFAULT_FILTERS);
+  });
+
+  test('tapping a filter opens a pick list of every value; picking one sets it and returns to the panel', async () => {
+    const t = makeBot();
+    await t.send(t.cb(1, 'f'));
+    expect(btn(last(t.calls), 'Type:')!.callback_data).toBe('fs:o:t');
+    await t.send(t.cb(1, 'fs:o:t'));
+    let p = last(t.calls);
+    expect(p.text).toContain('Event type');
+    const opts = buttons(p.reply_markup).filter((b) => b.callback_data?.startsWith('fs:t:'));
+    expect(opts.map((b) => b.text)).toEqual(['✓ Any', 'Nexus Night', 'Skirmish', 'Pre-Rift', 'Nexus Cup', 'Challenge Series', 'Learn to Play', 'Open Play']);
+    expect(btn(p, '⬅ Back')!.callback_data).toBe('fs:p');
+    await t.send(t.cb(1, 'fs:t:5')); // Challenge Series in one tap
+    expect(getUi(t.ctx.db, 1).draft.types).toEqual(['CHALLENGE_SERIES']);
+    p = last(t.calls);
+    expect(btn(p, 'Type:')!.text).toBe('Type: Challenge Series ▾');
+    expect(screens(t.calls).at(-1)!.method).toBe('editMessageText');
+    // the current value is ticked when the list is reopened
+    await t.send(t.cb(1, 'fs:o:t'));
+    expect(btn(last(t.calls), '✓ ')!.text).toBe('✓ Challenge Series');
+  });
+
+  test('every pick list offers all its values, and When includes Pick dates', async () => {
+    const t = makeBot();
+    await t.send(t.cb(1, 'f'));
+    const values = async (field: string) => {
+      await t.send(t.cb(1, `fs:o:${field}`));
+      return buttons(last(t.calls).reply_markup).filter((b) => !['⬅ Back', '🏠 Home'].includes(b.text)).map((b) => b.callback_data);
+    };
+    expect(await values('fm')).toEqual(['fs:fm:0', 'fs:fm:1', 'fs:fm:2', 'fs:fm:3']);
+    expect(await values('pf')).toEqual(['fs:pf:0', 'fs:pf:1', 'fs:pf:2']);
+    expect(await values('rg')).toEqual(['fs:rg:any', 'fs:rg:open', 'fs:rg:closed']);
+    expect(await values('sp')).toEqual(['fs:sp:any', 'fs:sp:has', 'fs:sp:full']);
+    expect(await values('sz')).toEqual(['fs:sz:any', 'fs:sz:8', 'fs:sz:16', 'fs:sz:s2', 'fs:sz:s4']);
+    expect(await values('fe')).toEqual(['fs:fe:any', 'fs:fe:free', 'fs:fe:15']);
+    expect(await values('w')).toEqual(['fs:w:today', 'fs:w:weekend', 'fs:w:7d', 'fs:w:14d', 'fs:w:all', 'fs:wd']);
+    expect(btn(last(t.calls), '✓ ')!.text).toBe('✓ 14 days');
+    t.calls.length = 0;
+    await t.send(t.cb(1, 'fs:o:nope'));
     expect(getUi(t.ctx.db, 1).draft).toEqual(DEFAULT_FILTERS);
   });
 

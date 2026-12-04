@@ -65,7 +65,7 @@ describe('calendar rendering', () => {
   test('navigation buttons, filters and callback sizes', () => {
     const s = renderCalendar(view([mkEvent('a')], { hasPrev: true, hasNext: true }));
     const labels = buttons(s.keyboard).map((b) => b.text);
-    expect(labels).toEqual(expect.arrayContaining(['◀ Nov', 'Today', 'Jan ▶', 'Type: All events ▸', '⭐ My stores: off', '🏠 Home']));
+    expect(labels).toEqual(expect.arrayContaining(['◀ Nov', 'Today', 'Jan ▶', 'Type: All events ▾', '⭐ My stores: off', '🏠 Home']));
     for (const b of buttons(s.keyboard)) expect(Buffer.byteLength(b.callback_data!)).toBeLessThanOrEqual(64);
     const none = renderCalendar(view([], { hasPrev: false, hasNext: false }));
     expect(buttons(none.keyboard).map((b) => b.text)).not.toContain('◀ Nov');
@@ -121,13 +121,19 @@ describe('calendar through the bot', () => {
     await t.send(t.cb(1, 'cal'));
     expect(last(t.calls).text).toContain('3 upcoming events this month');
 
-    await t.send(t.cb(1, 'cal:t')); // → Skirmish
+    await t.send(t.cb(1, 'cal:tp')); // pick list of every type
+    p = last(t.calls);
+    expect(buttons(p.reply_markup).filter((b) => b.callback_data?.startsWith('cal:ts:')).map((b) => b.text))
+      .toEqual(['✓ All events', 'Skirmish', 'Nexus Night', 'Pre-Rift', 'Nexus Cup', 'Challenge Series', 'Learn to Play', 'Open Play']);
+    expect(buttons(p.reply_markup).find((b) => b.text === '⬅ Back')!.callback_data).toBe('cal');
+    await t.send(t.cb(1, 'cal:ts:1')); // → Skirmish
     p = last(t.calls);
     expect(p.text).toContain('Skirmish');
     expect(p.text).toContain('1 upcoming event this month');
     expect(getUi(t.ctx.db, 1).cal?.type).toBe('SUMMONER_SKIRMISH');
 
-    await t.send(t.cb(1, 'cal:t')); // → Nexus Night
+    await t.send(t.cb(1, 'cal:ts:2')); // → Nexus Night
+    expect(getUi(t.ctx.db, 1).cal?.type).toBe('NEXUS_NIGHT');
     await t.send(t.cb(1, 'cal:f')); // my stores on, no favourites
     expect(last(t.calls).text).toContain('no favourite stores');
     addFavourite(t.ctx, 1, 's2');
