@@ -14,7 +14,7 @@ describe('card sync', () => {
     const { ctx } = makeCtx();
     const fetch = vi.fn(async () => galleryPage(150));
     const r = await syncCards(ctx, fetch);
-    expect(r).toMatchObject({ ok: true, printings: 300, cards: 150 });
+    expect(r).toMatchObject({ ok: true, printings: 300, cards: 150, tokens: 0 });
     expect(fetch).toHaveBeenCalledWith('https://playriftbound.com/en-us/card-gallery/');
     expect(j.listDocs(ctx.db)).toMatchObject([{ title: GALLERY_TITLE, kind: 'cards', sections: 150 }]);
     expect(j.cardsByName(ctx.db, 'Card 7', 1)[0]!.body).toContain('Ability number 7.');
