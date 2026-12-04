@@ -6,7 +6,8 @@ export function renderHome(): Screen {
   const keyboard = new InlineKeyboard()
     .text('🔎 Find events', encodeCb('f')).text('📅 Calendar', encodeCb('cal')).row()
     .text('🗓 My events', encodeCb('me')).text('🏪 Stores', encodeCb('sts')).row()
-    .text('🔔 My watches', encodeCb('w')).text('⚙️ Settings', encodeCb('s'));
+    .text('🔔 My watches', encodeCb('w')).text('⚙️ Settings', encodeCb('s')).row()
+    .text('⚖️ Ask a Judge', encodeCb('j'));
   return { text: '🏠 Riftbound Singapore\nWhat would you like to do?', keyboard };
 }
 
@@ -18,6 +19,7 @@ export const HELP_TEXT = [
   '/myevents - your registrations and reminders',
   '/stores - browse stores',
   '/watches - your alerts',
+  '/judge - ask a rules question',
   '/settings - reminders, quiet hours, area',
   '/start - home menu',
   '',

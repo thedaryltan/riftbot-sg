@@ -79,4 +79,50 @@ CREATE TABLE settings (user_id INTEGER PRIMARY KEY, json TEXT NOT NULL);
 CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE ui_state (user_id INTEGER PRIMARY KEY, json TEXT NOT NULL);
 `,
+  // 2: Ask a Judge. Documents are split into sections; FTS5 (BM25) indexes sections and admin rulings.
+  `
+CREATE TABLE judge_docs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, title TEXT NOT NULL UNIQUE,
+  added_at TEXT NOT NULL, chars INTEGER NOT NULL
+);
+CREATE TABLE judge_sections (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, doc_id INTEGER NOT NULL REFERENCES judge_docs(id) ON DELETE CASCADE,
+  ord INTEGER NOT NULL, number TEXT, heading TEXT NOT NULL, body TEXT NOT NULL, depth INTEGER NOT NULL
+);
+CREATE INDEX idx_judge_sections_doc ON judge_sections(doc_id, ord);
+CREATE INDEX idx_judge_sections_number ON judge_sections(number);
+CREATE VIRTUAL TABLE judge_sections_fts USING fts5(
+  heading, body, content='judge_sections', content_rowid='id', tokenize='porter unicode61'
+);
+CREATE TRIGGER judge_sections_ai AFTER INSERT ON judge_sections BEGIN
+  INSERT INTO judge_sections_fts (rowid, heading, body) VALUES (new.id, new.heading, new.body);
+END;
+CREATE TRIGGER judge_sections_ad AFTER DELETE ON judge_sections BEGIN
+  INSERT INTO judge_sections_fts (judge_sections_fts, rowid, heading, body) VALUES ('delete', old.id, old.heading, old.body);
+END;
+
+CREATE TABLE judge_rulings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+  source_log_id INTEGER
+);
+CREATE VIRTUAL TABLE judge_rulings_fts USING fts5(text, content='judge_rulings', content_rowid='id', tokenize='porter unicode61');
+CREATE TRIGGER judge_rulings_ai AFTER INSERT ON judge_rulings BEGIN
+  INSERT INTO judge_rulings_fts (rowid, text) VALUES (new.id, new.text);
+END;
+CREATE TRIGGER judge_rulings_ad AFTER DELETE ON judge_rulings BEGIN
+  INSERT INTO judge_rulings_fts (judge_rulings_fts, rowid, text) VALUES ('delete', old.id, old.text);
+END;
+CREATE TRIGGER judge_rulings_au AFTER UPDATE OF text ON judge_rulings BEGIN
+  INSERT INTO judge_rulings_fts (judge_rulings_fts, rowid, text) VALUES ('delete', old.id, old.text);
+  INSERT INTO judge_rulings_fts (rowid, text) VALUES (new.id, new.text);
+END;
+
+CREATE TABLE judge_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, asked_at TEXT NOT NULL, question TEXT NOT NULL,
+  answer TEXT NOT NULL, status TEXT NOT NULL, model TEXT NOT NULL,
+  searches_json TEXT NOT NULL DEFAULT '[]', sources_json TEXT NOT NULL DEFAULT '[]',
+  feedback TEXT, feedback_at TEXT, reviewed_at TEXT
+);
+CREATE INDEX idx_judge_log_review ON judge_log(reviewed_at, feedback);
+`,
 ];

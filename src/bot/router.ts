@@ -21,7 +21,9 @@ export interface Router {
 
 /** Routes that open a text prompt keep `awaiting`; every other tap abandons a pending prompt. */
 function opensPrompt(route: string, args: string[]): boolean {
-  return (route === 'fs' && (args[0] === 'tx' || args[0] === 'pp')) || (route === 'sts' && args[0] === 'q');
+  return (route === 'fs' && (args[0] === 'tx' || args[0] === 'pp')) || (route === 'sts' && args[0] === 'q')
+    || (route === 'j' && args.length === 0)
+    || (route === 'ja' && (args[0] === 'ra' || args[0] === 're' || args[0] === 'rn' || args[0] === 'dn'));
 }
 
 export function createRouter(db: Db): Router {

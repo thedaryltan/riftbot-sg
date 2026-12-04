@@ -1,6 +1,23 @@
 # riftbot-sg — feature backlog
 
-## Ask a Judge (rules Q&A): parked 2026-12-04, design in progress
+## Ask a Judge (rules Q&A): first version built 2026-12-04
+
+**Built (v1):**
+- ⚖️ Ask a Judge on Home and `/judge` (`/judge <question>` asks directly). One question per turn, no follow-up history.
+- Tools: `search_rules(query, kinds?)` (FTS5 BM25 over sections plus rulings, rulings first), `open_section(number)` (with sub-sections), `lookup_card(name)` (card text plus errata, FAQ and rulings that mention it). The prompt holds each document's table of contents, the glossary sections and all admin rulings.
+- Answers cite sources as `[Core Rules 103.2]`, `[Card: X]`, `[Ruling N]`, end with a confidence line, and suggest a floor judge when the material doesn't settle it.
+- ✅ / ❌ / 🤷 feedback (asker only). Every request is logged: question, searches, sources, answer, model, status, feedback.
+- Admin (/admin → ⚖️ Judge): document upload (.txt/.md, by kind; same title replaces), review queue (❌, then 🤷, then the rest), mark reviewed, add a ruling from an entry, ruling add/edit/delete, JSON export.
+- Who can ask: all invited users. Separate daily limit `JUDGE_DAILY_LIMIT` (default 10, admin exempt). Model `JUDGE_MODEL` (default `AI_MODEL`), effort `JUDGE_EFFORT` (default medium).
+- Removing a user keeps their judge log entries with the user id set to 0.
+
+**Not in v1 (next steps):**
+- Vector search (`sqlite-vec` plus a local embedding model, or Voyage AI). Search is behind `searchSections`/`search_rules`, so it can become hybrid without touching the screens. Add it if the feedback log shows retrieval misses.
+- PDF upload. Today the admin converts PDFs to text first.
+- Fetching the documents automatically from the Rules Hub, and a card text source (Watcher database/API).
+- Measure the real token sizes of the documents once they're loaded, and tune the prompt caps.
+
+**Original design notes:**
 
 **Intent:** players ask Riftbound rules questions in plain English and get an answer that cites the rules. The admin uses feedback to keep improving the judge.
 

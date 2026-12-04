@@ -35,6 +35,7 @@ It covers what the [official event portal](https://playriftbound.com/en-US/event
 | 🔔 | **Watches** | Get an alert when a store or a saved search gets a **new event**, when a full event gets a **free spot**, or when a closed event **opens registration**. |
 | 🗓 | **My events and reminders** | Mark events you've registered for. Get reminders the **day before (8 pm)** and/or **2 hours before**, plus a heads-up if the event changes or disappears. |
 | 💬 | **AI assistant** | Type requests like *"ping me if anything at Abyss opens up this weekend"*. Changes to your watches or favourites always ask you to **confirm** first. |
+| ⚖️ | **Ask a Judge** | Ask a Riftbound rules question in plain English. The judge looks it up in the rules, card text, FAQs, errata and the admin's rulings, and answers with citations. Rate each answer ✅ / ❌ / 🤷 so the admin can improve it. |
 | 🔐 | **Invite-only** | Only approved users can use the bot. The admin invites people with one-time links. |
 
 Registering for an event still happens on playriftbound.com, which needs your Riot account. Every event in the bot links straight to its page there.
@@ -53,9 +54,10 @@ Send `/start` to get:
 🔎 Find events   📅 Calendar
 🗓 My events     🏪 Stores
 🔔 My watches    ⚙️ Settings
+⚖️ Ask a Judge
 ```
 
-Everything works with buttons, and screens update in place so the chat doesn't fill up. Shortcuts also work: `/find`, `/calendar`, `/myevents`, `/stores`, `/watches`, `/settings`, `/help`.
+Everything works with buttons, and screens update in place so the chat doesn't fill up. Shortcuts also work: `/find`, `/calendar`, `/myevents`, `/stores`, `/watches`, `/settings`, `/judge`, `/help`.
 
 ### Calendar
 **📅 Calendar** (or `/calendar`) shows the month at a glance. The buttons are the calendar:
@@ -142,11 +144,25 @@ If you type something that isn't a reply to a prompt, the assistant handles it:
 
 It can do everything the buttons can do. Each person gets **20 assistant messages a day** by default (`AI_DAILY_LIMIT`; the admin is exempt), and the buttons always work.
 
+### Ask a Judge
+Tap **⚖️ Ask a Judge** (or send `/judge`, or `/judge <question>`) and type a rules question:
+
+> *"Can I play a spell during my opponent's showdown?"*
+
+The judge searches the rules documents the admin has loaded, opens the sections it needs, looks up cards, and answers in plain English with its sources in brackets, e.g. `[Core Rules 101.2]`, `[Card: Jinx]`, `[Ruling 4]`. Each answer ends with a confidence line, and when the material doesn't settle the question the judge says so and suggests a floor judge. Tap **✅ Correct**, **❌ Wrong** or **🤷 Unsure** under the answer.
+
+Each person gets **10 judge questions a day** by default (`JUDGE_DAILY_LIMIT`; the admin is exempt), separate from the assistant's limit. Every question is logged with the searches and sections the judge used, the answer, the model and the feedback.
+
 ### Admin
 The admin (set by `ADMIN_TELEGRAM_ID`) uses `/admin` for:
 - **Invite**: creates a one-time link that lasts 7 days.
 - **Users**: lists and removes users.
 - **Status**: shows the last data refresh, event count and API health.
+- **⚖️ Judge**:
+  - **Documents**: upload the rules as `.txt` or `.md` files (Core Rules, Tournament Rules, card text, FAQs, errata, patch notes). Pick the kind, then send the file; the caption is its title, and a file with the same title replaces the old one. Numbered rules (`103.2 …`) and Markdown headings become sections; for card text, give each card a heading or separate cards with a blank line. PDFs need converting to text first.
+  - **Review**: answers to review, ❌ and 🤷 first. Open one to see the question, answer, searches and sources, then mark it reviewed or **add a ruling** from it.
+  - **Rulings**: add, edit and delete your own rulings. The judge sees every ruling and puts them ahead of the documents.
+  - **Export log**: the whole judge log as a JSON file.
 
 The admin is also messaged automatically if fetching data keeps failing.
 
@@ -201,7 +217,7 @@ src/
   services/  shared actions used by both the buttons and the assistant
   jobs/      scheduler, sweep, details, watch check, reminders, cleanup, notifier
   bot/       grammY bot, access control, screens and callbacks
-  ai/        assistant loop and tools (writes need confirmation)
+  ai/        assistant loop and tools (writes need confirmation); Ask a Judge (judge.ts)
 scripts/     setup, remote deploy, update, backup, logs
 docs/        deployment guide, design spec, build plan
 ```
@@ -283,6 +299,9 @@ These settings live in `.env`. `setup.sh` writes the file, and `.env.example` li
 | `AI_MODEL` | | `claude-haiku-5-5` | Model for the assistant, e.g. `claude-opus-5-5` |
 | `AI_EFFORT` | | `low` | Assistant reasoning effort |
 | `AI_DAILY_LIMIT` | | `20` | Assistant messages per user per day (admin exempt) |
+| `JUDGE_MODEL` | | `AI_MODEL` | Model for Ask a Judge |
+| `JUDGE_EFFORT` | | `medium` | Ask a Judge reasoning effort |
+| `JUDGE_DAILY_LIMIT` | | `10` | Judge questions per user per day (admin exempt) |
 | `HEALTHCHECK_URL` | | | Pinged after each successful sweep |
 | `LOG_LEVEL` | | `info` | Log detail |
 
